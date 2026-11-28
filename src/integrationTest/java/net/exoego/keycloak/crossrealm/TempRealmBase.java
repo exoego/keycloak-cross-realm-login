@@ -1,5 +1,6 @@
 package net.exoego.keycloak.crossrealm;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -13,6 +14,7 @@ import org.keycloak.representations.idm.AuthenticationFlowRepresentation;
 import org.keycloak.representations.idm.ClientRepresentation;
 import org.keycloak.representations.idm.CredentialRepresentation;
 import org.keycloak.representations.idm.EventRepresentation;
+import org.keycloak.representations.idm.FederatedIdentityRepresentation;
 import org.keycloak.representations.idm.GroupRepresentation;
 import org.keycloak.representations.idm.IdentityProviderRepresentation;
 import org.keycloak.representations.idm.OrganizationDomainRepresentation;
@@ -109,6 +111,37 @@ abstract class TempRealmBase implements AutoCloseable {
     }
 
     final void addFirstBrokerLoginFlow(String alias, String authenticator) {
+        addFlow(alias, authenticator);
+    }
+
+    final void addPostBrokerLoginFlow(String alias, String authenticator, int times) {
+        addFlow(alias, Collections.nCopies(times, authenticator).toArray(String[]::new));
+    }
+
+    final void setPostBrokerLoginFlow(String providerAlias, String flowAlias) {
+        IdentityProviderRepresentation provider = realm.identityProviders().get(providerAlias).toRepresentation();
+        provider.setPostBrokerLoginFlowAlias(flowAlias);
+        realm.identityProviders().get(providerAlias).update(provider);
+    }
+
+    final void removeDefaultClientScope(String clientId, String scopeName) {
+        String id = realm.clients().findByClientId(clientId).get(0).getId();
+        String scopeId = realm.clientScopes().findAll().stream()
+                .filter(scope -> scopeName.equals(scope.getName())).findFirst().orElseThrow().getId();
+        realm.clients().get(id).removeDefaultClientScope(scopeId);
+    }
+
+    final void addFederatedIdentity(String userId, String providerAlias, String subject) {
+        FederatedIdentityRepresentation link = new FederatedIdentityRepresentation();
+        link.setIdentityProvider(providerAlias);
+        link.setUserId(subject);
+        link.setUserName(subject);
+        try (Response response = realm.users().get(userId).addFederatedIdentity(providerAlias, link)) {
+            assertEquals(204, response.getStatus(), response.readEntity(String.class));
+        }
+    }
+
+    private void addFlow(String alias, String... authenticators) {
         AuthenticationFlowRepresentation flow = new AuthenticationFlowRepresentation();
         flow.setAlias(alias);
         flow.setProviderId("basic-flow");
@@ -117,10 +150,13 @@ abstract class TempRealmBase implements AutoCloseable {
         try (Response response = realm.flows().createFlow(flow)) {
             assertEquals(201, response.getStatus(), response.readEntity(String.class));
         }
-        realm.flows().addExecution(alias, Map.of("provider", authenticator));
-        AuthenticationExecutionInfoRepresentation execution = realm.flows().getExecutions(alias).get(0);
-        execution.setRequirement("REQUIRED");
-        realm.flows().updateExecutions(alias, execution);
+        for (String authenticator : authenticators) {
+            realm.flows().addExecution(alias, Map.of("provider", authenticator));
+        }
+        for (AuthenticationExecutionInfoRepresentation execution : realm.flows().getExecutions(alias)) {
+            execution.setRequirement("REQUIRED");
+            realm.flows().updateExecutions(alias, execution);
+        }
     }
 
     final void addOpenIdProvider(String alias, String entryRealm, String clientId, String secret, String flowAlias) {

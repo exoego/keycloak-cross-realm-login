@@ -33,6 +33,7 @@ A login from the entry realm rehashes the password by the policy of the home rea
 A failed login writes an event in the home realm.
 The token of the entry realm can name the home realm.
 A home realm can take the login of the entry realm and link it to its own user.
+A home realm can remove the session of the entry realm after that login.
 The client cannot yet go on to the home realm.
 
 The [open issues](https://github.com/exoego/keycloak-cross-realm-login/issues) show what is planned.
@@ -72,6 +73,11 @@ The authenticator reads the subject of the token of the entry realm.
 It links the identity only when the subject names an enabled user of this home realm.
 Any other login ends on an error page.
 It creates no user and never asks to link an account.
+
+Set the post broker login flow of the identity provider to a flow with only the authenticator "Cross Realm Session Cleanup", set to Required.
+It removes the session of the entry realm after every login through the entry realm.
+It does nothing for another identity provider.
+Keep the SSO session lifetime of the entry realm short as a second line of defense.
 
 ## Passkeys
 

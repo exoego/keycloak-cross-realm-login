@@ -1,23 +1,17 @@
 package net.exoego.keycloak.crossrealm;
 
 import java.util.Optional;
-import java.util.function.Predicate;
 
 import org.keycloak.storage.StorageId;
 
-final class HomeSubject {
+record HomeSubject(String componentId, HomeUserId home) {
 
-    private HomeSubject() {
-    }
-
-    static Optional<HomeUserId> parse(String subject, Predicate<String> isCrossRealmComponent) {
-        if (subject == null || !subject.startsWith("f:") || subject.indexOf(':', 2) < 0) {
+    static Optional<HomeSubject> parse(String subject) {
+        if (!subject.startsWith("f:") || subject.indexOf(':', 2) < 0) {
             return Optional.empty();
         }
         StorageId storageId = new StorageId(subject);
-        if (!isCrossRealmComponent.test(storageId.getProviderId())) {
-            return Optional.empty();
-        }
-        return HomeUserId.parse(storageId.getExternalId());
+        return HomeUserId.parse(storageId.getExternalId())
+                .map(home -> new HomeSubject(storageId.getProviderId(), home));
     }
 }

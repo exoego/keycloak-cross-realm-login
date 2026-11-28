@@ -1,2 +1,3 @@
 net.exoego.keycloak.crossrealm.CrossRealmPasswordAuthenticatorFactory
 net.exoego.keycloak.crossrealm.CrossRealmLinkAuthenticatorFactory
+net.exoego.keycloak.crossrealm.CrossRealmSessionCleanupAuthenticatorFactory
