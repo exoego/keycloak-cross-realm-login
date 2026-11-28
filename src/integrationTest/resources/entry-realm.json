@@ -13,8 +13,7 @@
     "org.keycloak.storage.UserStorageProvider": [
       {
         "name": "cross-realm-users",
-        "providerId": "cross-realm-users",
-        "config": { "cachePolicy": ["NO_CACHE"] }
+        "providerId": "cross-realm-users"
       }
     ]
   },
