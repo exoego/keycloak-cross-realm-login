@@ -1,1 +1,2 @@
 net.exoego.keycloak.crossrealm.CrossRealmPasswordAuthenticatorFactory
+net.exoego.keycloak.crossrealm.CrossRealmLinkAuthenticatorFactory
