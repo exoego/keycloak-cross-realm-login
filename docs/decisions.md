@@ -110,3 +110,17 @@ Reasons.
 What stays possible.
 
 - When the session of the entry realm is gone before the home realm reads it, nothing resets. Then only the failure reset time applies.
+- The home realm reads a session of the entry realm. This works because both realms run in one Keycloak.
+- A later login through the stored link skips the first broker login flow. So the post broker login flow must record the credential too.
+
+Options not taken.
+
+- Keep the behavior of Keycloak. Only the failure reset time of the home realm resets the failures.
+  - Good: no code, and no new way to clear the failures.
+  - Bad: a user who logs in only through the entry realm keeps old failures until that time passes, so fewer new failures lock the user out. A direct login resets them at once. A strict limit in the home realm makes this worse. With the default limit of 30 it hardly matters.
+- Reset at the entry realm when the password matches.
+  - Good: the simplest, and it does not depend on the setup of the broker.
+  - Bad: someone who knows the password can clear the failures at the entry realm before each try of the second factor in the home realm. Then the second factor has no limit.
+- Record a password credential in the home realm for every brokered login.
+  - Good: no note in the session of the entry realm.
+  - Bad: a login with a passkey would reset the password failures. A direct login with a passkey does not.
