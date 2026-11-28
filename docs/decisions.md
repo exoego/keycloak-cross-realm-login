@@ -110,6 +110,9 @@ Reasons.
 What stays possible.
 
 - When the session of the entry realm is gone before the home realm reads it, nothing resets. Then only the failure reset time applies.
+
+Costs.
+
 - The home realm reads a session of the entry realm. This works because both realms run in one Keycloak.
 - A later login through the stored link skips the first broker login flow. So the post broker login flow must record the credential too.
 
