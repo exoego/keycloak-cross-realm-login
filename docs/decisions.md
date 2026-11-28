@@ -87,3 +87,26 @@ What stays possible.
 - A username that does not follow the form collides with users of other realms. Above the limit, none of them can use the shared page.
 
 A temporary lockout in the home realms is safer than a permanent one.
+
+## When the password failures of a home user reset
+
+Decided in [#70](https://github.com/exoego/keycloak-cross-realm-login/issues/70). Not built yet.
+
+A login through the entry realm ends in the home realm as a brokered login. Keycloak resets the password failures of a user only at the end of a login that used a password, an OTP or a recovery code there. A brokered login uses none of them in the home realm. So without help, the failures stay until the failure reset time of the home realm passes.
+
+The extension makes a brokered login count as a password login in the home realm when the person used a password at the entry realm.
+
+- The entry realm notes in its user session whether the person used a password or a passkey.
+- The authenticators of the extension in the home realm read that note. They find the session of the entry realm by the session ID that the broker keeps.
+- After a password, they record a password credential. Keycloak then resets the failures when the whole flow of the home realm ends, after any second factor there.
+- After a passkey, they record a passkey credential. Keycloak does not reset password failures after a passkey, also not in a direct login.
+
+Reasons.
+
+- The reset comes at the same point as in a direct login, after the second factor.
+- A reset at the entry realm would let someone who knows the password clear the failures before each try of the second factor.
+- A login with a passkey behaves as in Keycloak.
+
+What stays possible.
+
+- When the session of the entry realm is gone before the home realm reads it, nothing resets. Then only the failure reset time applies.
