@@ -98,6 +98,15 @@ abstract class TempRealmBase implements AutoCloseable {
         }
     }
 
+    final void overrideBrowserFlow(String clientId, String flowAlias) {
+        String flowId = realm.flows().getFlows().stream()
+                .filter(flow -> flowAlias.equals(flow.getAlias()))
+                .findFirst().orElseThrow().getId();
+        ClientRepresentation client = realm.clients().findByClientId(clientId).get(0);
+        client.setAuthenticationFlowBindingOverrides(Map.of("browser", flowId));
+        realm.clients().get(client.getId()).update(client);
+    }
+
     final void addFirstBrokerLoginFlow(String alias, String authenticator) {
         AuthenticationFlowRepresentation flow = new AuthenticationFlowRepresentation();
         flow.setAlias(alias);

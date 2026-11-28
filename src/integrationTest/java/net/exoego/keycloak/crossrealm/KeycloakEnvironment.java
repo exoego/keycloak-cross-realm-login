@@ -18,7 +18,7 @@ final class KeycloakEnvironment {
     static final String INTERNAL_URL = "http://localhost:8080";
     static final String KEYCLOAK_VERSION = System.getProperty("keycloak.version");
 
-    private static final Network NETWORK = Network.newNetwork();
+    static final Network NETWORK = Network.newNetwork();
 
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(System.getProperty("postgres.image"))
             .withNetwork(NETWORK)

@@ -53,9 +53,10 @@ val testKeycloakVersion = providers.gradleProperty("testKeycloakVersion")
 
 val keycloakImage = testKeycloakVersion.map { "quay.io/keycloak/keycloak:$it" }
 val postgresImage = libs.versions.postgres.image.map { "postgres:$it" }
+val openldapImage = libs.versions.openldap.image.map { "osixia/openldap:$it" }
 
 tasks.register("printTestImages") {
-    val images = keycloakImage.zip(postgresImage) { keycloak, postgres -> listOf(keycloak, postgres) }
+    val images = providers.zip(keycloakImage.zip(postgresImage) { keycloak, postgres -> listOf(keycloak, postgres) }, openldapImage) { others, openldap -> others + openldap }
     doLast {
         images.get().forEach { println(it) }
     }
@@ -102,6 +103,7 @@ testing {
                     systemProperty("keycloak.version", testKeycloakVersion.get())
                     systemProperty("keycloak.image", keycloakImage.get())
                     systemProperty("postgres.image", postgresImage.get())
+                    systemProperty("openldap.image", openldapImage.get())
                     environment("PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD", "1")
                     dependsOn(installBrowser)
                     systemProperty("browser.headed", providers.gradleProperty("headed").isPresent)

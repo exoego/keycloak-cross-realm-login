@@ -15,7 +15,7 @@ final class HomeSubject {
             return Optional.empty();
         }
         StorageId storageId = new StorageId(subject);
-        if (storageId.isLocal() || !isCrossRealmComponent.test(storageId.getProviderId())) {
+        if (!isCrossRealmComponent.test(storageId.getProviderId())) {
             return Optional.empty();
         }
         return HomeUserId.parse(storageId.getExternalId());
