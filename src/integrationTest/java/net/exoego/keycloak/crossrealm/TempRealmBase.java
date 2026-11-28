@@ -17,6 +17,7 @@ import org.keycloak.representations.idm.GroupRepresentation;
 import org.keycloak.representations.idm.IdentityProviderRepresentation;
 import org.keycloak.representations.idm.OrganizationDomainRepresentation;
 import org.keycloak.representations.idm.OrganizationRepresentation;
+import org.keycloak.representations.idm.PartialImportRepresentation;
 import org.keycloak.representations.idm.ProtocolMapperRepresentation;
 import org.keycloak.representations.idm.RealmRepresentation;
 import org.keycloak.representations.idm.RoleRepresentation;
@@ -158,6 +159,15 @@ abstract class TempRealmBase implements AutoCloseable {
                 "access.token.claim", "false"));
     }
 
+    final void addHardcodedClaimMapper(String clientId, String claimName, String value) {
+        addMapper(clientId, claimName, "oidc-hardcoded-claim-mapper", Map.of(
+                "claim.name", claimName,
+                "claim.value", value,
+                "jsonType.label", "String",
+                "id.token.claim", "true",
+                "access.token.claim", "false"));
+    }
+
     final void addGroupMembershipMapper(String clientId, String claimName) {
         addMapper(clientId, claimName, "oidc-group-membership-mapper", Map.of(
                 "claim.name", claimName,
@@ -255,6 +265,19 @@ abstract class TempRealmBase implements AutoCloseable {
         UserRepresentation user = realm.users().get(userId).toRepresentation();
         user.setEnabled(false);
         realm.users().get(userId).update(user);
+    }
+
+    final void importUserWithId(String id, String username) {
+        UserRepresentation user = new UserRepresentation();
+        user.setId(id);
+        user.setUsername(username);
+        user.setEnabled(true);
+        PartialImportRepresentation imported = new PartialImportRepresentation();
+        imported.setUsers(List.of(user));
+        imported.setIfResourceExists("FAIL");
+        try (Response response = realm.partialImport(imported)) {
+            assertEquals(200, response.getStatus(), response.readEntity(String.class));
+        }
     }
 
     final String addUser(String username, String password, boolean enabled) {

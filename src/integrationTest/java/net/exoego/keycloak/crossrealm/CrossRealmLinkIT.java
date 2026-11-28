@@ -82,6 +82,35 @@ class CrossRealmLinkIT {
         }
     }
 
+    @Test
+    void aSubjectOfAnUnknownComponentIsRefusedAndCreatesNothing() {
+        String homeRealmId = shortId();
+        String homeUserId = shortId();
+        String subject = "f:" + shortId() + ":" + homeRealmId + ":" + homeUserId;
+        String secret = UUID.randomUUID().toString();
+        String clientId = "broker-" + UUID.randomUUID();
+        try (TempRealm plain = new TempRealm(); TempRealm home = new TempRealm(homeRealmId);
+                Browser browser = new Browser()) {
+            plain.setName(plain.addUser(username, PASSWORD, true), "Link", "User");
+            home.importUserWithId(homeUserId, username);
+            home.addPublicClient(HOME_CLIENT);
+            home.addFirstBrokerLoginFlow(FLOW, "cross-realm-link");
+            plain.addConfidentialClient(clientId, secret, List.of(home.brokerEndpoint(ALIAS)));
+            plain.addHardcodedClaimMapper(clientId, "sub", subject);
+            home.addOpenIdProvider(ALIAS, plain.name(), clientId, secret, FLOW);
+
+            LoginResult result = browser.loginThroughBroker(home.name(), HOME_CLIENT, ALIAS, username, PASSWORD);
+
+            assertTrue(result.error().contains("Unexpected error"), result.error());
+            assertEquals(List.of(), home.resource().users().get(homeUserId).getFederatedIdentity());
+            assertEquals(1, home.resource().users().count());
+        }
+    }
+
+    private static String shortId() {
+        return UUID.randomUUID().toString().substring(0, 8);
+    }
+
     private static String linkedSubject(TempRealm home, String userId) {
         var links = home.resource().users().get(userId).getFederatedIdentity();
         assertEquals(1, links.size());
