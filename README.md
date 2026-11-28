@@ -32,6 +32,7 @@ The brute force protection of the home realm applies to these logins.
 A login from the entry realm rehashes the password by the policy of the home realm.
 A failed login writes an event in the home realm.
 The token of the entry realm can name the home realm.
+A home realm can take the login of the entry realm and link it to its own user.
 The client cannot yet go on to the home realm.
 
 The [open issues](https://github.com/exoego/keycloak-cross-realm-login/issues) show what is planned.
@@ -54,6 +55,23 @@ The mapper reads the attributes even when the user profile does not declare them
 
 The token of the entry realm carries no roles and no groups of the home realm.
 It only proves who logged in and names the home realm.
+
+## Link in the home realm
+
+The home realm uses the entry realm as an OpenID Connect identity provider.
+Its first broker login flow must have only the authenticator "Cross Realm Link", set to Required.
+
+1. In the entry realm, add a confidential client.
+   Set its redirect URI to the broker endpoint of the home realm, `/realms/<home realm>/broker/<alias>/endpoint`.
+2. In the home realm, add an OpenID Connect identity provider with the endpoints of the entry realm and the client of step 1.
+3. In the home realm, copy the flow "first broker login" and remove all its steps.
+   Add the step "Cross Realm Link" and set it to Required.
+4. Set this flow as "First login flow override" of the identity provider.
+
+The authenticator reads the subject of the token of the entry realm.
+It links the identity only when the subject names an enabled user of this home realm.
+Any other login ends on an error page.
+It creates no user and never asks to link an account.
 
 ## Passkeys
 

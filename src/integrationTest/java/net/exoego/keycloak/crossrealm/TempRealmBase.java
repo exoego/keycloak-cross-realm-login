@@ -8,10 +8,13 @@ import jakarta.ws.rs.core.Response;
 
 import org.keycloak.admin.client.CreatedResponseUtil;
 import org.keycloak.admin.client.resource.RealmResource;
+import org.keycloak.representations.idm.AuthenticationExecutionInfoRepresentation;
+import org.keycloak.representations.idm.AuthenticationFlowRepresentation;
 import org.keycloak.representations.idm.ClientRepresentation;
 import org.keycloak.representations.idm.CredentialRepresentation;
 import org.keycloak.representations.idm.EventRepresentation;
 import org.keycloak.representations.idm.GroupRepresentation;
+import org.keycloak.representations.idm.IdentityProviderRepresentation;
 import org.keycloak.representations.idm.OrganizationDomainRepresentation;
 import org.keycloak.representations.idm.OrganizationRepresentation;
 import org.keycloak.representations.idm.ProtocolMapperRepresentation;
@@ -82,6 +85,59 @@ abstract class TempRealmBase implements AutoCloseable {
         try (Response response = realm.clients().create(client)) {
             assertEquals(201, response.getStatus(), response.readEntity(String.class));
         }
+    }
+
+    final void addConfidentialClient(String clientId, String secret, List<String> redirectUris) {
+        ClientRepresentation client = new ClientRepresentation();
+        client.setClientId(clientId);
+        client.setPublicClient(false);
+        client.setSecret(secret);
+        client.setRedirectUris(redirectUris);
+        try (Response response = realm.clients().create(client)) {
+            assertEquals(201, response.getStatus(), response.readEntity(String.class));
+        }
+    }
+
+    final void addFirstBrokerLoginFlow(String alias, String authenticator) {
+        AuthenticationFlowRepresentation flow = new AuthenticationFlowRepresentation();
+        flow.setAlias(alias);
+        flow.setProviderId("basic-flow");
+        flow.setTopLevel(true);
+        flow.setBuiltIn(false);
+        try (Response response = realm.flows().createFlow(flow)) {
+            assertEquals(201, response.getStatus(), response.readEntity(String.class));
+        }
+        realm.flows().addExecution(alias, Map.of("provider", authenticator));
+        AuthenticationExecutionInfoRepresentation execution = realm.flows().getExecutions(alias).get(0);
+        execution.setRequirement("REQUIRED");
+        realm.flows().updateExecutions(alias, execution);
+    }
+
+    final void addOpenIdProvider(String alias, String entryRealm, String clientId, String secret, String flowAlias) {
+        String browserBase = KeycloakEnvironment.realmUrl(entryRealm) + "/protocol/openid-connect";
+        String serverBase = KeycloakEnvironment.INTERNAL_URL + "/realms/" + entryRealm + "/protocol/openid-connect";
+        IdentityProviderRepresentation provider = new IdentityProviderRepresentation();
+        provider.setAlias(alias);
+        provider.setProviderId("oidc");
+        provider.setEnabled(true);
+        provider.setFirstBrokerLoginFlowAlias(flowAlias);
+        provider.setConfig(Map.of(
+                "authorizationUrl", browserBase + "/auth",
+                "tokenUrl", serverBase + "/token",
+                "jwksUrl", serverBase + "/certs",
+                "useJwksUrl", "true",
+                "validateSignature", "true",
+                "clientAuthMethod", "client_secret_post",
+                "clientId", clientId,
+                "clientSecret", secret,
+                "defaultScope", "openid"));
+        try (Response response = realm.identityProviders().create(provider)) {
+            assertEquals(201, response.getStatus(), response.readEntity(String.class));
+        }
+    }
+
+    final String brokerEndpoint(String alias) {
+        return KeycloakEnvironment.realmUrl(name) + "/broker/" + alias + "/endpoint";
     }
 
     final void addUserAttributeMapper(String clientId, String userAttribute, String claimName) {

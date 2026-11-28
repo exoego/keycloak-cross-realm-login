@@ -15,6 +15,7 @@ final class KeycloakEnvironment {
     static final String PROVIDERS_DIR = "/opt/keycloak/providers";
     static final File PROVIDER_JAR = new File(System.getProperty("provider.jar"));
     static final String EXCLUDED_REALM_ID = "excluded-realm-id";
+    static final String INTERNAL_URL = "http://localhost:8080";
     static final String KEYCLOAK_VERSION = System.getProperty("keycloak.version");
 
     private static final Network NETWORK = Network.newNetwork();
