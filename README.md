@@ -52,10 +52,6 @@ Turn on "Add to ID token".
 The entry realm needs no user profile setting.
 The mapper reads the attributes even when the user profile does not declare them.
 
-Set the cache policy of the user storage `cross-realm-users` to `NO_CACHE`.
-With another policy, Keycloak caches the proxy user.
-The token then keeps the old values after the name or the display name of the home realm changes.
-
 The token of the entry realm carries no roles and no groups of the home realm.
 It only proves who logged in and names the home realm.
 
