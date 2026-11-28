@@ -11,13 +11,12 @@ import org.keycloak.admin.client.CreatedResponseUtil;
 import org.keycloak.common.util.MultivaluedHashMap;
 import org.keycloak.representations.idm.ComponentRepresentation;
 
+import static net.exoego.keycloak.crossrealm.Logins.USER_STORAGE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class UserStorageCachePolicyIT {
-
-    private static final String USER_STORAGE = "org.keycloak.storage.UserStorageProvider";
 
     @Test
     void theImportedComponentGetsNoCache() {
