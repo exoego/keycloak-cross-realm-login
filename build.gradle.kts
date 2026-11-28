@@ -56,9 +56,9 @@ val postgresImage = libs.versions.postgres.image.map { "postgres:$it" }
 val openldapImage = libs.versions.openldap.image.map { "osixia/openldap:$it" }
 
 tasks.register("printTestImages") {
-    val images = providers.zip(keycloakImage.zip(postgresImage) { keycloak, postgres -> listOf(keycloak, postgres) }, openldapImage) { others, openldap -> others + openldap }
+    val images = listOf(keycloakImage, postgresImage, openldapImage)
     doLast {
-        images.get().forEach { println(it) }
+        images.forEach { println(it.get()) }
     }
 }
 
