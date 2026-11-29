@@ -11,8 +11,6 @@ No endpoint answers which realm a username belongs to before the login succeeds.
 The *entry realm* is the realm that every user logs in to first. It stores no user and no credential.
 A *home realm* stores users and their credentials. There is usually one for each tenant.
 
-Steps 1 to 5 work today.
-
 1. The user logs in at the entry realm with a password or a passkey.
 2. The extension checks the credential against the home realms.
 3. The token of the entry realm names the home realm.
