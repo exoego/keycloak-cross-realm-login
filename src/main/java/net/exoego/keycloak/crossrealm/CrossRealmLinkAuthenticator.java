@@ -33,7 +33,8 @@ final class CrossRealmLinkAuthenticator extends AbstractIdpAuthenticator {
             return;
         }
         context.setUser(user);
-        context.success();
+        EntrySession.succeed(context, EntrySession.find(session, realm, brokerContext)
+                .flatMap(EntrySession::credentialType));
     }
 
     @Override

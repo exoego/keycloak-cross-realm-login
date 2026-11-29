@@ -90,7 +90,7 @@ A temporary lockout in the home realms is safer than a permanent one.
 
 ## When the password failures of a home user reset
 
-Decided in [#70](https://github.com/exoego/keycloak-cross-realm-login/issues/70). Not built yet.
+Decided in [#70](https://github.com/exoego/keycloak-cross-realm-login/issues/70).
 
 A login through the entry realm ends in the home realm as a brokered login. Keycloak resets the password failures of a user only at the end of a login that used a password, an OTP or a recovery code there. A brokered login uses none of them in the home realm. So without help, the failures stay until the failure reset time of the home realm passes.
 
