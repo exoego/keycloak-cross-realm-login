@@ -2,8 +2,6 @@
 
 This document defines the terms used in this project.
 
-This project is in early development. The terms describe the plan, and they can change.
-
 ## Realms
 
 | Term | Meaning |
