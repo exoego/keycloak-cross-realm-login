@@ -11,7 +11,7 @@ No endpoint answers which realm a username belongs to before the login succeeds.
 The *entry realm* is the realm that every user logs in to first. It stores no user and no credential.
 A *home realm* stores users and their credentials. There is usually one for each tenant.
 
-Steps 1 to 3 work today. The rest is the plan.
+Steps 1 to 3 and step 5 work today. The rest is the plan.
 
 1. The user logs in at the entry realm with a password or a passkey.
 2. The extension checks the credential against the home realms.
@@ -74,9 +74,19 @@ It links the identity only when the subject names an enabled user of this home r
 Any other login ends on an error page.
 It creates no user and never asks to link an account.
 
-Set the post broker login flow of the identity provider to a flow with only the authenticator "Cross Realm Session Cleanup", set to Required.
-It removes the session of the entry realm after every login through the entry realm.
-It does nothing for another identity provider.
+Set "Post login flow" of the identity provider to a flow with only the authenticator "Cross Realm Session Cleanup", set to Required.
+It removes the session of the entry realm after each successful broker login through this identity provider.
+It also removes the offline session with the same ID.
+It acts only when the subject names a user of this home realm, so it does nothing for another identity provider.
+The session of the entry realm stays in these cases.
+
+- The home realm refuses the login.
+- A user links the identity provider from the account console.
+- The home realm already has a session, so it does not ask the entry realm.
+
+Two logins that start at the same moment in one browser share the session of the entry realm.
+The first one removes it, so the second one ends on an error page and must start again.
+
 Keep the SSO session lifetime of the entry realm short as a second line of defense.
 
 ## Passkeys

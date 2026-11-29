@@ -23,9 +23,10 @@ final class CrossRealmSessionCleanupAuthenticator implements Authenticator {
         BrokeredIdentityContext brokerContext = serialized.deserialize(session, context.getAuthenticationSession());
         String subject = brokerContext.getId();
         HomeSubject.parse(subject)
+                .filter(parsed -> parsed.home().realmId().equals(context.getRealm().getId()))
                 .flatMap(parsed -> CrossRealmComponents.realmIdOf(session, parsed.componentId()))
                 .map(realmId -> session.realms().getRealm(realmId))
-                .ifPresent(entryRealm -> removeSession(session, entryRealm, sidOf(brokerContext), subject));
+                .ifPresent(entryRealm -> removeSessions(session, entryRealm, sidOf(brokerContext), subject));
         context.success();
     }
 
@@ -33,11 +34,19 @@ final class CrossRealmSessionCleanupAuthenticator implements Authenticator {
         return brokerContext.getBrokerSessionId().substring(brokerContext.getIdpConfig().getAlias().length() + 1);
     }
 
-    private static void removeSession(KeycloakSession session, RealmModel entryRealm, String sid, String subject) {
+    private static void removeSessions(KeycloakSession session, RealmModel entryRealm, String sid, String subject) {
         UserSessionModel userSession = session.sessions().getUserSession(entryRealm, sid);
-        if (userSession != null && subject.equals(userSession.getUser().getId())) {
+        if (isOf(userSession, subject)) {
             session.sessions().removeUserSession(entryRealm, userSession);
         }
+        UserSessionModel offlineSession = session.sessions().getOfflineUserSession(entryRealm, sid);
+        if (isOf(offlineSession, subject)) {
+            session.sessions().removeOfflineUserSession(entryRealm, offlineSession);
+        }
+    }
+
+    private static boolean isOf(UserSessionModel userSession, String subject) {
+        return userSession != null && subject.equals(userSession.getUser().getId());
     }
 
     @Override

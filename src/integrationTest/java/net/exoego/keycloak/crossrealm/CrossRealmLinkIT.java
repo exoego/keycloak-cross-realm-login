@@ -128,6 +128,36 @@ class CrossRealmLinkIT {
     }
 
     @Test
+    void anotherEntrySessionOfTheSameUserStays() throws Exception {
+        try (TempRealm home = brokeredHomeWithCleanup("broker-" + UUID.randomUUID(), 1); Browser browser = new Browser()) {
+            String userId = home.addUser(username, PASSWORD, true);
+            home.setName(userId, "Link", "User");
+            Logins.logIn(entry.name(), username, PASSWORD);
+
+            browser.loginThroughBroker(home.name(), HOME_CLIENT, ALIAS, username, PASSWORD).code();
+
+            assertEquals(1, entry.resource().users().get(linkedSubject(home, userId)).getUserSessions().size());
+        }
+    }
+
+    @Test
+    void theOfflineEntrySessionIsRemovedToo() {
+        String brokerClientId = "broker-" + UUID.randomUUID();
+        try (TempRealm home = brokeredHomeWithCleanup(brokerClientId, 1); Browser browser = new Browser()) {
+            home.setIdentityProviderScope(ALIAS, "openid offline_access");
+            String userId = home.addUser(username, PASSWORD, true);
+            home.setName(userId, "Link", "User");
+
+            browser.loginThroughBroker(home.name(), HOME_CLIENT, ALIAS, username, PASSWORD).code();
+
+            String brokerClient = entry.resource().clients().findByClientId(brokerClientId).get(0).getId();
+            String proxy = linkedSubject(home, userId);
+            assertEquals(0, entry.resource().users().get(proxy).getUserSessions().size());
+            assertEquals(0, entry.resource().users().get(proxy).getOfflineSessions(brokerClient).size());
+        }
+    }
+
+    @Test
     void theLoginGoesOnWhenTheEntrySessionIsAlreadyGone() {
         try (TempRealm home = brokeredHomeWithCleanup("broker-" + UUID.randomUUID(), 2); Browser browser = new Browser()) {
             String userId = home.addUser(username, PASSWORD, true);
@@ -160,12 +190,45 @@ class CrossRealmLinkIT {
     }
 
     @Test
+    void theEntrySessionOfAUserOfAnotherHomeRealmStays() throws Exception {
+        String secret = UUID.randomUUID().toString();
+        String clientId = "broker-" + UUID.randomUUID();
+        try (TempRealm plain = new TempRealm(); TempRealm home = new TempRealm(); TempRealm other = new TempRealm();
+                Browser browser = new Browser()) {
+            String otherName = username + "-other";
+            String otherId = other.addUser(otherName, PASSWORD, true);
+            other.setName(otherId, "Other", "User");
+            String otherProxy = proxyId(entry.name(), other.id(), otherId);
+            Logins.logIn(entry.name(), otherName, PASSWORD);
+            String otherSession = entry.resource().users().get(otherProxy).getUserSessions().get(0).getId();
+            plain.setName(plain.addUser(username, PASSWORD, true), "Link", "User");
+            String userId = home.addUser(username, PASSWORD, true);
+            home.setName(userId, "Link", "User");
+            home.addPublicClient(HOME_CLIENT);
+            home.addFirstBrokerLoginFlow(FLOW, "cross-realm-link");
+            home.addPostBrokerLoginFlow(POST_FLOW, "cross-realm-session-cleanup", 1);
+            plain.addConfidentialClient(clientId, secret, List.of(home.brokerEndpoint(ALIAS)));
+            plain.addHardcodedClaimMapper(clientId, "sub", otherProxy);
+            plain.addHardcodedClaimMapper(clientId, "sid", otherSession);
+            home.addOpenIdProvider(ALIAS, plain.name(), clientId, secret, FLOW);
+            home.setPostBrokerLoginFlow(ALIAS, POST_FLOW);
+            home.addFederatedIdentity(userId, ALIAS, otherProxy);
+
+            browser.loginThroughBroker(home.name(), HOME_CLIENT, ALIAS, username, PASSWORD).code();
+
+            assertEquals(1, home.resource().users().get(userId).getUserSessions().size());
+            assertEquals(1, entry.resource().users().get(otherProxy).getUserSessions().size());
+        }
+    }
+
+    @Test
     void aSubjectThatIsNotOursLeavesTheLoginAlone() {
         for (String subject : List.of("a-social-subject", "f:" + shortId() + ":" + shortId() + ":" + shortId())) {
             String secret = UUID.randomUUID().toString();
             String clientId = "broker-" + UUID.randomUUID();
             try (TempRealm plain = new TempRealm(); TempRealm home = new TempRealm(); Browser browser = new Browser()) {
-                plain.setName(plain.addUser(username, PASSWORD, true), "Link", "User");
+                String plainId = plain.addUser(username, PASSWORD, true);
+                plain.setName(plainId, "Link", "User");
                 String userId = home.addUser(username, PASSWORD, true);
                 home.setName(userId, "Link", "User");
                 home.addPublicClient(HOME_CLIENT);
@@ -180,6 +243,7 @@ class CrossRealmLinkIT {
                 browser.loginThroughBroker(home.name(), HOME_CLIENT, ALIAS, username, PASSWORD).code();
 
                 assertEquals(1, home.resource().users().get(userId).getUserSessions().size());
+                assertEquals(1, plain.resource().users().get(plainId).getUserSessions().size());
             }
         }
     }

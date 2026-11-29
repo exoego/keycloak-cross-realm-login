@@ -124,11 +124,10 @@ abstract class TempRealmBase implements AutoCloseable {
         realm.identityProviders().get(providerAlias).update(provider);
     }
 
-    final void removeDefaultClientScope(String clientId, String scopeName) {
-        String id = realm.clients().findByClientId(clientId).get(0).getId();
-        String scopeId = realm.clientScopes().findAll().stream()
-                .filter(scope -> scopeName.equals(scope.getName())).findFirst().orElseThrow().getId();
-        realm.clients().get(id).removeDefaultClientScope(scopeId);
+    final void setIdentityProviderScope(String providerAlias, String scope) {
+        IdentityProviderRepresentation provider = realm.identityProviders().get(providerAlias).toRepresentation();
+        provider.getConfig().put("defaultScope", scope);
+        realm.identityProviders().get(providerAlias).update(provider);
     }
 
     final void addFederatedIdentity(String userId, String providerAlias, String subject) {
