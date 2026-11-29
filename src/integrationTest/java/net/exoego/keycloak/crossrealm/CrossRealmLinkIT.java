@@ -311,6 +311,7 @@ class CrossRealmLinkIT {
     void aLockedOutUserIsNotLinkedAtTheFirstLogin() {
         try (TempRealm home = brokeredHome(); Browser browser = new Browser(); Browser attacker = new Browser()) {
             home.protectFromBruteForce(2);
+            home.enableEvents();
             String userId = home.addUser(username, PASSWORD, true);
             home.setName(userId, "Link", "User");
             browser.login(entry.name(), Logins.CLIENT, username, PASSWORD).code();
@@ -322,6 +323,9 @@ class CrossRealmLinkIT {
 
             assertTrue(result.error().contains("Unexpected error"), result.error());
             assertEquals(List.of(), home.resource().users().get(userId).getFederatedIdentity());
+            Await.until("a lockout error of the user at the first login", () -> home.resource().getEvents(
+                    List.of("IDENTITY_PROVIDER_FIRST_LOGIN_ERROR"), null, userId, null, null, null, null, null).stream()
+                    .anyMatch(event -> "user_temporarily_disabled".equals(event.getError())));
             Await.staysTrue("still locked out", () -> home.isLockedOut(userId));
         }
     }

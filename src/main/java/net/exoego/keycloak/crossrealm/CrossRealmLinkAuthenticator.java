@@ -12,7 +12,6 @@ import org.keycloak.events.Errors;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.RealmModel;
 import org.keycloak.models.UserModel;
-import org.keycloak.services.managers.BruteForceProtector;
 import org.keycloak.services.messages.Messages;
 
 final class CrossRealmLinkAuthenticator extends AbstractIdpAuthenticator {
@@ -28,12 +27,18 @@ final class CrossRealmLinkAuthenticator extends AbstractIdpAuthenticator {
                 .filter(homeUser -> homeUser.realmId().equals(realm.getId()))
                 .map(homeUser -> session.users().getUserById(realm, homeUser.userId()))
                 .filter(UserModel::isEnabled)
-                .filter(homeUser -> AuthenticatorUtils.getDisabledByBruteForceEventError(
-                        session.getProvider(BruteForceProtector.class), session, realm, homeUser) == null)
                 .orElse(null);
         if (user == null) {
             sendFailureChallenge(context, Response.Status.FORBIDDEN, Errors.IDENTITY_PROVIDER_LOGIN_FAILURE,
                     Messages.IDENTITY_PROVIDER_UNEXPECTED_ERROR, AuthenticationFlowError.INVALID_USER);
+            return;
+        }
+        String lockout = AuthenticatorUtils.getDisabledByBruteForceEventError(context, user);
+        if (lockout != null) {
+            context.getEvent().clone().user(user).error(lockout);
+            context.failureChallenge(AuthenticationFlowError.INVALID_USER, context.form()
+                    .setError(Messages.IDENTITY_PROVIDER_UNEXPECTED_ERROR)
+                    .createErrorPage(Response.Status.FORBIDDEN));
             return;
         }
         context.setUser(user);
