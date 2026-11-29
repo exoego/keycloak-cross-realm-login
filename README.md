@@ -17,23 +17,18 @@ A *home realm* stores users and their credentials. There is usually one for each
 4. The client starts a login at the home realm. The home realm uses the entry realm as an identity provider and shows no page.
 5. The home realm removes the session of the entry realm.
 
+The login at the entry realm follows the rules of the home realm.
+
+- When the password matches users in several home realms, the page asks which realm to use.
+- The brute force protection of the home realm applies.
+- The password is rehashed by the password policy of the home realm.
+- A failed login writes an event in the home realm.
+
 See [Concepts](docs/concepts.md) for the terms, and [Decisions](docs/decisions.md) for the design choices.
 
 ## Status
 
-This project is in early development. There is no release.
-
-A user can log in at the entry realm with a password.
-A user can also log in at the entry realm with a passkey of the home realm.
-When the password matches users in several home realms, the page asks which realm to use.
-The brute force protection of the home realm applies to these logins.
-A login from the entry realm rehashes the password by the policy of the home realm.
-A failed login writes an event in the home realm.
-The token of the entry realm can name the home realm.
-A home realm can take the login of the entry realm and link it to its own user.
-A home realm can remove the session of the entry realm after that login.
-
-The [open issues](https://github.com/exoego/keycloak-cross-realm-login/issues) show what is planned.
+There is no release yet. The [open issues](https://github.com/exoego/keycloak-cross-realm-login/issues) show what is planned.
 
 ## Home realm in the token
 
