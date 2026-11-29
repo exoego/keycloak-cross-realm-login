@@ -1,6 +1,7 @@
 package net.exoego.keycloak.crossrealm;
 
 import java.util.Objects;
+import java.util.Optional;
 
 import jakarta.ws.rs.core.Response;
 
@@ -16,7 +17,6 @@ import org.keycloak.events.Errors;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.RealmModel;
 import org.keycloak.models.UserModel;
-import org.keycloak.models.UserSessionModel;
 import org.keycloak.services.messages.Messages;
 
 final class CrossRealmSessionCleanupAuthenticator implements Authenticator {
@@ -30,45 +30,24 @@ final class CrossRealmSessionCleanupAuthenticator implements Authenticator {
                 context.getAuthenticationSession(), PostBrokerLoginConstants.PBL_BROKERED_IDENTITY_CONTEXT);
         Objects.requireNonNull(serialized, "The flow runs only after a broker login");
         BrokeredIdentityContext brokerContext = serialized.deserialize(session, context.getAuthenticationSession());
-        String subject = brokerContext.getId();
-        RealmModel entryRealm = HomeSubject.parse(subject)
-                .filter(parsed -> parsed.home().realmId().equals(context.getRealm().getId()))
-                .flatMap(parsed -> CrossRealmComponents.realmIdOf(session, parsed.componentId()))
-                .map(realmId -> session.realms().getRealm(realmId))
-                .orElse(null);
-        if (entryRealm != null) {
-            if (!(brokerContext.getIdp() instanceof OIDCIdentityProvider)) {
-                LOG.errorf("The identity provider %s of the realm %s is not of type OpenID Connect. "
-                        + "Use an OpenID Connect identity provider for the entry realm.",
-                        brokerContext.getIdpConfig().getAlias(), context.getRealm().getName());
-                context.getEvent().user(context.getUser()).error(Errors.IDENTITY_PROVIDER_LOGIN_FAILURE);
-                context.failureChallenge(AuthenticationFlowError.IDENTITY_PROVIDER_ERROR, context.form()
-                        .setError(Messages.IDENTITY_PROVIDER_UNEXPECTED_ERROR)
-                        .createErrorPage(Response.Status.BAD_REQUEST));
-                return;
-            }
-            removeSessions(session, entryRealm, sidOf(brokerContext), subject);
+        Optional<EntrySession> entrySession = EntrySession.find(session, context.getRealm(), brokerContext);
+        if (entrySession.isEmpty()) {
+            context.success();
+            return;
         }
-        context.success();
-    }
-
-    private static String sidOf(BrokeredIdentityContext brokerContext) {
-        return brokerContext.getBrokerSessionId().substring(brokerContext.getIdpConfig().getAlias().length() + 1);
-    }
-
-    private static void removeSessions(KeycloakSession session, RealmModel entryRealm, String sid, String subject) {
-        UserSessionModel userSession = session.sessions().getUserSession(entryRealm, sid);
-        if (isOf(userSession, subject)) {
-            session.sessions().removeUserSession(entryRealm, userSession);
+        if (!(brokerContext.getIdp() instanceof OIDCIdentityProvider)) {
+            LOG.errorf("The identity provider %s of the realm %s is not of type OpenID Connect. "
+                    + "Use an OpenID Connect identity provider for the entry realm.",
+                    brokerContext.getIdpConfig().getAlias(), context.getRealm().getName());
+            context.getEvent().user(context.getUser()).error(Errors.IDENTITY_PROVIDER_LOGIN_FAILURE);
+            context.failureChallenge(AuthenticationFlowError.IDENTITY_PROVIDER_ERROR, context.form()
+                    .setError(Messages.IDENTITY_PROVIDER_UNEXPECTED_ERROR)
+                    .createErrorPage(Response.Status.BAD_REQUEST));
+            return;
         }
-        UserSessionModel offlineSession = session.sessions().getOfflineUserSession(entryRealm, sid);
-        if (isOf(offlineSession, subject)) {
-            session.sessions().removeOfflineUserSession(entryRealm, offlineSession);
-        }
-    }
-
-    private static boolean isOf(UserSessionModel userSession, String subject) {
-        return userSession != null && subject.equals(userSession.getUser().getId());
+        Optional<String> credentialType = entrySession.get().credentialType();
+        entrySession.get().remove();
+        EntrySession.succeed(context, credentialType);
     }
 
     @Override

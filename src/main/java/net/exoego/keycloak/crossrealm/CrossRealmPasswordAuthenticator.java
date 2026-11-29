@@ -68,7 +68,7 @@ final class CrossRealmPasswordAuthenticator implements Authenticator {
             invalidCredentials(context);
         } else if (matches.size() == 1) {
             context.setUser(proxyUser(context, matches.get(0)));
-            context.success(PasswordCredentialModel.TYPE);
+            succeed(context, EntrySession.PASSWORD, PasswordCredentialModel.TYPE);
         } else {
             offerChoice(context, identifier, matches);
         }
@@ -79,10 +79,15 @@ final class CrossRealmPasswordAuthenticator implements Authenticator {
         HomeRealmPasskeys.Outcome outcome = new HomeRealmPasskeys(context.getSession(), logins).verify(context, form);
         if (outcome.candidate() != null) {
             context.setUser(proxyUser(context, outcome.candidate()));
-            context.success(WebAuthnCredentialModel.TYPE_PASSWORDLESS);
+            succeed(context, EntrySession.PASSKEY, WebAuthnCredentialModel.TYPE_PASSWORDLESS);
             return;
         }
         passkeyError(context, outcome.errorKey());
+    }
+
+    private static void succeed(AuthenticationFlowContext context, String method, String credentialType) {
+        context.getAuthenticationSession().setUserSessionNote(EntrySession.METHOD_NOTE, method);
+        context.success(credentialType);
     }
 
     private static void passkeyError(AuthenticationFlowContext context, String messageKey) {
@@ -162,7 +167,7 @@ final class CrossRealmPasswordAuthenticator implements Authenticator {
             return;
         }
         context.setUser(proxy);
-        context.success(PasswordCredentialModel.TYPE);
+        succeed(context, EntrySession.PASSWORD, PasswordCredentialModel.TYPE);
     }
 
     private static int parseIndex(String choice) {

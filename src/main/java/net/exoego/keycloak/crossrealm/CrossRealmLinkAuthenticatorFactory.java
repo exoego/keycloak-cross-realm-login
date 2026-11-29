@@ -34,6 +34,7 @@ public class CrossRealmLinkAuthenticatorFactory extends SimpleAuthenticatorFacto
 
     @Override
     public String getHelpText() {
-        return "Links the identity of the entry realm to the user of this realm that it names. It creates no user.";
+        return "Links the identity of the entry realm to the user of this realm that it names. It creates no user. "
+                + "It also records whether the person used a password or a passkey at the entry realm.";
     }
 }

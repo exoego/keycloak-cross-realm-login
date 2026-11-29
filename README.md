@@ -62,7 +62,7 @@ Its first broker login flow must have only the authenticator "Cross Realm Link",
 4. Set this flow as "First login flow override" of the identity provider.
 
 The authenticator reads the subject of the token of the entry realm.
-It links the identity only when the subject names an enabled user of this home realm.
+It links the identity only when the subject names an enabled user of this home realm that is not locked out.
 Any other login ends on an error page.
 It creates no user and never asks to link an account.
 
@@ -84,6 +84,11 @@ Two logins at the same moment in one browser can share the session of the entry 
 The first one removes it, so the second one can end on an error page or on the login page of the entry realm.
 
 Keep the SSO session lifetime of the entry realm short as a second line of defense.
+
+Both authenticators also read whether the person used a password or a passkey at the entry realm.
+After a password, the home realm resets the password failures of the user when the login ends, as after a direct login with a password.
+After a passkey, nothing resets.
+A later login skips the first broker login flow, so then only the post login flow resets the failures.
 
 ## Passkeys
 

@@ -6,6 +6,7 @@ import org.keycloak.authentication.AuthenticationFlowContext;
 import org.keycloak.authentication.AuthenticationFlowError;
 import org.keycloak.authentication.authenticators.broker.AbstractIdpAuthenticator;
 import org.keycloak.authentication.authenticators.broker.util.SerializedBrokeredIdentityContext;
+import org.keycloak.authentication.authenticators.util.AuthenticatorUtils;
 import org.keycloak.broker.provider.BrokeredIdentityContext;
 import org.keycloak.events.Errors;
 import org.keycloak.models.KeycloakSession;
@@ -32,8 +33,17 @@ final class CrossRealmLinkAuthenticator extends AbstractIdpAuthenticator {
                     Messages.IDENTITY_PROVIDER_UNEXPECTED_ERROR, AuthenticationFlowError.INVALID_USER);
             return;
         }
+        String lockout = AuthenticatorUtils.getDisabledByBruteForceEventError(context, user);
+        if (lockout != null) {
+            context.getEvent().clone().user(user).error(lockout);
+            context.failureChallenge(AuthenticationFlowError.INVALID_USER, context.form()
+                    .setError(Messages.IDENTITY_PROVIDER_UNEXPECTED_ERROR)
+                    .createErrorPage(Response.Status.FORBIDDEN));
+            return;
+        }
         context.setUser(user);
-        context.success();
+        EntrySession.succeed(context, EntrySession.find(session, realm, brokerContext)
+                .flatMap(EntrySession::credentialType));
     }
 
     @Override

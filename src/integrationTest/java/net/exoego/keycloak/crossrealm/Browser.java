@@ -139,7 +139,15 @@ final class Browser implements AutoCloseable {
     }
 
     LoginResult loginWithPasskey(String realm, String clientId) {
-        open(realm, clientId);
+        return loginWithPasskey(realm, clientId, "");
+    }
+
+    LoginResult loginWithPasskeyThroughBroker(String realm, String clientId, String alias) {
+        return loginWithPasskey(realm, clientId, "&kc_idp_hint=" + encode(alias));
+    }
+
+    private LoginResult loginWithPasskey(String realm, String clientId, String extraQuery) {
+        open(realm, clientId, extraQuery);
         waitForEnd(LOGIN_FORM + ", " + STEP_END_SELECTOR);
         page.waitForLoadState(LoadState.DOMCONTENTLOADED);
         markPage();
