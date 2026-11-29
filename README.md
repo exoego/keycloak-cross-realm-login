@@ -11,8 +11,6 @@ No endpoint answers which realm a username belongs to before the login succeeds.
 The *entry realm* is the realm that every user logs in to first. It stores no user and no credential.
 A *home realm* stores users and their credentials. There is usually one for each tenant.
 
-Steps 1 to 3 work today. The rest is the plan.
-
 1. The user logs in at the entry realm with a password or a passkey.
 2. The extension checks the credential against the home realms.
 3. The token of the entry realm names the home realm.
@@ -33,7 +31,7 @@ A login from the entry realm rehashes the password by the policy of the home rea
 A failed login writes an event in the home realm.
 The token of the entry realm can name the home realm.
 A home realm can take the login of the entry realm and link it to its own user.
-The client cannot yet go on to the home realm.
+A home realm can remove the session of the entry realm after that login.
 
 The [open issues](https://github.com/exoego/keycloak-cross-realm-login/issues) show what is planned.
 
@@ -58,7 +56,7 @@ It only proves who logged in and names the home realm.
 
 ## Link in the home realm
 
-The home realm uses the entry realm as an OpenID Connect identity provider.
+The home realm uses the entry realm as an identity provider of type OpenID Connect, not OAuth v2 or SAML, because the extension reads the session ID only from that type.
 Its first broker login flow must have only the authenticator "Cross Realm Link", set to Required.
 
 1. In the entry realm, add a confidential client.
@@ -72,6 +70,25 @@ The authenticator reads the subject of the token of the entry realm.
 It links the identity only when the subject names an enabled user of this home realm.
 Any other login ends on an error page.
 It creates no user and never asks to link an account.
+
+Set "Post login flow" of the identity provider to a flow with only the authenticator "Cross Realm Session Cleanup", set to Required.
+It removes the session of the entry realm in each broker login through this identity provider, before the home realm finishes the login.
+It also removes the offline session with the same ID.
+It acts only when the subject names a user of this home realm.
+It trusts the subject and the session ID that the identity provider sends, so use this flow only for the identity provider of the entry realm.
+The session of the entry realm stays in these cases.
+
+- The home realm refuses the login before the post login flow, for example in the first broker login flow.
+- A user links the identity provider from the account console.
+- The home realm already has a session, so it does not ask the entry realm.
+
+The home realm can still stop the login after the post login flow, for example at a required action or at the consent page.
+The session of the entry realm is already gone then.
+
+Two logins at the same moment in one browser can share the session of the entry realm.
+The first one removes it, so the second one can end on an error page or on the login page of the entry realm.
+
+Keep the SSO session lifetime of the entry realm short as a second line of defense.
 
 ## Passkeys
 

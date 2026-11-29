@@ -9,6 +9,7 @@ import jakarta.ws.rs.core.Response;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.keycloak.admin.client.CreatedResponseUtil;
 import org.keycloak.common.util.MultivaluedHashMap;
 import org.keycloak.representations.idm.ComponentRepresentation;
 import org.testcontainers.containers.GenericContainer;
@@ -23,6 +24,7 @@ class CrossRealmLinkOtherStorageIT {
     private static final String ALIAS = "entry";
     private static final String HOME_CLIENT = "home-client";
     private static final String FLOW = "cross-realm-link-flow";
+    private static final String POST_FLOW = "cross-realm-post-flow";
     private static final String BASE_DN = "dc=example,dc=org";
     private static final String ADMIN_DN = "cn=admin," + BASE_DN;
     private static final String ADMIN_PASSWORD = "admin";
@@ -31,6 +33,7 @@ class CrossRealmLinkOtherStorageIT {
 
     private static GenericContainer<?> ldap;
     private static TempEntryRealm entry;
+    private static String ldapComponentId;
 
     @BeforeAll
     static void start() {
@@ -44,7 +47,7 @@ class CrossRealmLinkOtherStorageIT {
                 .waitingFor(Wait.forListeningPort());
         ldap.start();
         entry = TempEntryRealm.withUserStorage();
-        addLdapStorage(entry);
+        ldapComponentId = addLdapStorage(entry);
     }
 
     @AfterAll
@@ -83,7 +86,34 @@ class CrossRealmLinkOtherStorageIT {
         }
     }
 
-    private static void addLdapStorage(TempEntryRealm realm) {
+    @Test
+    void theEntrySessionOfAUserOfAnotherUserStorageStays() throws Exception {
+        String ldapPassword = "ldap-password";
+        String secret = UUID.randomUUID().toString();
+        String clientId = "broker-" + UUID.randomUUID();
+        try (TempRealm home = new TempRealm(); Browser browser = new Browser()) {
+            String homeUserId = home.addUser("linked-" + UUID.randomUUID(), "the-password", true);
+            home.setName(homeUserId, "Link", "User");
+            home.addPublicClient(HOME_CLIENT);
+            home.addFirstBrokerLoginFlow(FLOW, "cross-realm-link");
+            home.addPostBrokerLoginFlow(POST_FLOW, "cross-realm-session-cleanup", 1);
+            entry.addConfidentialClient(clientId, secret, List.of(home.brokerEndpoint(ALIAS)));
+            entry.overrideBrowserFlow(clientId, "browser");
+            home.addOpenIdProvider(ALIAS, entry.name(), clientId, secret, FLOW);
+            home.setPostBrokerLoginFlow(ALIAS, POST_FLOW);
+            String ldapUsername = home.id() + ":" + homeUserId;
+            addLdapUser(ldapUsername, ldapPassword);
+            home.addFederatedIdentity(homeUserId, ALIAS, "f:" + ldapComponentId + ":" + ldapUsername);
+
+            browser.loginThroughBroker(home.name(), HOME_CLIENT, ALIAS, ldapUsername, ldapPassword).code();
+
+            assertEquals(1, home.resource().users().get(homeUserId).getUserSessions().size());
+            var entryClient = entry.resource().clients().findByClientId(clientId).get(0);
+            assertEquals(1, entry.resource().clients().get(entryClient.getId()).getUserSessions(0, 10).size());
+        }
+    }
+
+    private static String addLdapStorage(TempEntryRealm realm) {
         MultivaluedHashMap<String, String> config = new MultivaluedHashMap<>();
         config.putSingle("vendor", "other");
         config.putSingle("connectionUrl", "ldap://ldap:" + LDAP_PORT);
@@ -106,6 +136,7 @@ class CrossRealmLinkOtherStorageIT {
         component.setConfig(config);
         try (Response response = realm.resource().components().add(component)) {
             assertEquals(201, response.getStatus(), response.readEntity(String.class));
+            return CreatedResponseUtil.getCreatedId(response);
         }
     }
 

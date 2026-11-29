@@ -102,6 +102,12 @@ final class Browser implements AutoCloseable {
         return login(realm, clientId, username, password, "&kc_idp_hint=" + encode(alias));
     }
 
+    LoginResult goThroughBroker(String realm, String clientId, String alias) {
+        open(realm, clientId, "&kc_idp_hint=" + encode(alias));
+        waitForEnd(LOGIN_FORM + ", " + STEP_END_SELECTOR);
+        return result();
+    }
+
     LoginResult loginAgain(String realm, String clientId, String username, String password) {
         return login(realm, clientId, username, password, "&prompt=login");
     }

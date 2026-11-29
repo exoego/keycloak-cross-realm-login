@@ -20,8 +20,9 @@ final class CrossRealmLinkAuthenticator extends AbstractIdpAuthenticator {
             BrokeredIdentityContext brokerContext) {
         KeycloakSession session = context.getSession();
         RealmModel realm = context.getRealm();
-        UserModel user = HomeSubject.parse(brokerContext.getId(),
-                        componentId -> CrossRealmComponents.isCrossRealmStorage(session, componentId))
+        UserModel user = HomeSubject.parse(brokerContext.getId())
+                .filter(subject -> CrossRealmComponents.isCrossRealmStorage(session, subject.componentId()))
+                .map(HomeSubject::home)
                 .filter(homeUser -> homeUser.realmId().equals(realm.getId()))
                 .map(homeUser -> session.users().getUserById(realm, homeUser.userId()))
                 .filter(UserModel::isEnabled)
