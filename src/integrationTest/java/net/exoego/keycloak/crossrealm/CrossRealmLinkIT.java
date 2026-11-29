@@ -7,6 +7,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import static net.exoego.keycloak.crossrealm.KeycloakEnvironment.KEYCLOAK;
 import static net.exoego.keycloak.crossrealm.Logins.proxyId;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -245,6 +246,32 @@ class CrossRealmLinkIT {
                 assertEquals(1, home.resource().users().get(userId).getUserSessions().size());
                 assertEquals(1, plain.resource().users().get(plainId).getUserSessions().size());
             }
+        }
+    }
+
+    @Test
+    void aProviderWithoutSessionIdStopsTheLoginWithAClearLogMessage() {
+        String brokerClientId = "broker-" + UUID.randomUUID();
+        try (TempEntryRealm oauthEntry = TempEntryRealm.withUserStorage(); TempRealm home = new TempRealm();
+                Browser browser = new Browser()) {
+            oauthEntry.setFrontendUrl(KEYCLOAK.getAuthServerUrl());
+            String secret = UUID.randomUUID().toString();
+            String userId = home.addUser(username, PASSWORD, true);
+            home.setName(userId, "Link", "User");
+            home.addPublicClient(HOME_CLIENT);
+            home.addFirstBrokerLoginFlow(FLOW, "cross-realm-link");
+            home.addPostBrokerLoginFlow(POST_FLOW, "cross-realm-session-cleanup", 1);
+            oauthEntry.addConfidentialClient(brokerClientId, secret, List.of(home.brokerEndpoint(ALIAS)));
+            home.addOAuth2Provider(ALIAS, oauthEntry.name(), brokerClientId, secret, FLOW);
+            home.setPostBrokerLoginFlow(ALIAS, POST_FLOW);
+
+            LoginResult result = browser.loginThroughBroker(home.name(), HOME_CLIENT, ALIAS, username, PASSWORD);
+
+            assertTrue(result.error().contains("Unexpected error"), result.error());
+            assertEquals(0, home.resource().users().get(userId).getUserSessions().size());
+            assertTrue(KEYCLOAK.getLogs().lines().anyMatch(line -> line.contains(" ERROR ")
+                    && line.contains("The identity provider gives no session ID. "
+                            + "Use an OpenID Connect identity provider for the entry realm.")));
         }
     }
 

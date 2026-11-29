@@ -60,6 +60,12 @@ abstract class TempRealmBase implements AutoCloseable {
         realm.update(rep);
     }
 
+    final void setFrontendUrl(String url) {
+        RealmRepresentation rep = realm.toRepresentation();
+        rep.setAttributes(Map.of("frontendUrl", url));
+        realm.update(rep);
+    }
+
     final void disable() {
         RealmRepresentation rep = realm.toRepresentation();
         rep.setEnabled(false);
@@ -172,6 +178,27 @@ abstract class TempRealmBase implements AutoCloseable {
                 "jwksUrl", serverBase + "/certs",
                 "useJwksUrl", "true",
                 "validateSignature", "true",
+                "clientAuthMethod", "client_secret_post",
+                "clientId", clientId,
+                "clientSecret", secret,
+                "defaultScope", "openid"));
+        try (Response response = realm.identityProviders().create(provider)) {
+            assertEquals(201, response.getStatus(), response.readEntity(String.class));
+        }
+    }
+
+    final void addOAuth2Provider(String alias, String entryRealm, String clientId, String secret, String flowAlias) {
+        String browserBase = KeycloakEnvironment.realmUrl(entryRealm) + "/protocol/openid-connect";
+        String serverBase = KeycloakEnvironment.INTERNAL_URL + "/realms/" + entryRealm + "/protocol/openid-connect";
+        IdentityProviderRepresentation provider = new IdentityProviderRepresentation();
+        provider.setAlias(alias);
+        provider.setProviderId("oauth2");
+        provider.setEnabled(true);
+        provider.setFirstBrokerLoginFlowAlias(flowAlias);
+        provider.setConfig(Map.of(
+                "authorizationUrl", browserBase + "/auth",
+                "tokenUrl", serverBase + "/token",
+                "userInfoUrl", serverBase + "/userinfo",
                 "clientAuthMethod", "client_secret_post",
                 "clientId", clientId,
                 "clientSecret", secret,

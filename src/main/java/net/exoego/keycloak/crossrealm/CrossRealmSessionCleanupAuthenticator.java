@@ -2,17 +2,27 @@ package net.exoego.keycloak.crossrealm;
 
 import java.util.Objects;
 
+import jakarta.ws.rs.core.Response;
+
+import org.jboss.logging.Logger;
 import org.keycloak.authentication.AuthenticationFlowContext;
+import org.keycloak.authentication.AuthenticationFlowError;
 import org.keycloak.authentication.Authenticator;
 import org.keycloak.authentication.authenticators.broker.util.PostBrokerLoginConstants;
 import org.keycloak.authentication.authenticators.broker.util.SerializedBrokeredIdentityContext;
 import org.keycloak.broker.provider.BrokeredIdentityContext;
+import org.keycloak.events.Errors;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.RealmModel;
 import org.keycloak.models.UserModel;
 import org.keycloak.models.UserSessionModel;
+import org.keycloak.services.messages.Messages;
 
 final class CrossRealmSessionCleanupAuthenticator implements Authenticator {
+
+    private static final Logger LOG = Logger.getLogger(CrossRealmSessionCleanupAuthenticator.class);
+    private static final String NO_SESSION_ID = "The identity provider gives no session ID. "
+            + "Use an OpenID Connect identity provider for the entry realm.";
 
     @Override
     public void authenticate(AuthenticationFlowContext context) {
@@ -22,11 +32,22 @@ final class CrossRealmSessionCleanupAuthenticator implements Authenticator {
         Objects.requireNonNull(serialized, "The flow runs only after a broker login");
         BrokeredIdentityContext brokerContext = serialized.deserialize(session, context.getAuthenticationSession());
         String subject = brokerContext.getId();
-        HomeSubject.parse(subject)
+        RealmModel entryRealm = HomeSubject.parse(subject)
                 .filter(parsed -> parsed.home().realmId().equals(context.getRealm().getId()))
                 .flatMap(parsed -> CrossRealmComponents.realmIdOf(session, parsed.componentId()))
                 .map(realmId -> session.realms().getRealm(realmId))
-                .ifPresent(entryRealm -> removeSessions(session, entryRealm, sidOf(brokerContext), subject));
+                .orElse(null);
+        if (entryRealm != null) {
+            if (brokerContext.getBrokerSessionId() == null) {
+                LOG.error(NO_SESSION_ID);
+                context.getEvent().error(Errors.IDENTITY_PROVIDER_LOGIN_FAILURE);
+                context.failureChallenge(AuthenticationFlowError.IDENTITY_PROVIDER_ERROR, context.form()
+                        .setError(Messages.IDENTITY_PROVIDER_UNEXPECTED_ERROR)
+                        .createErrorPage(Response.Status.BAD_REQUEST));
+                return;
+            }
+            removeSessions(session, entryRealm, sidOf(brokerContext), subject);
+        }
         context.success();
     }
 

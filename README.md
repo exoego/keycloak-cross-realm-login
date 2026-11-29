@@ -60,6 +60,7 @@ It only proves who logged in and names the home realm.
 ## Link in the home realm
 
 The home realm uses the entry realm as an OpenID Connect identity provider.
+The identity provider must be of type OpenID Connect, not OAuth v2, because only it gives the session ID.
 Its first broker login flow must have only the authenticator "Cross Realm Link", set to Required.
 
 1. In the entry realm, add a confidential client.
