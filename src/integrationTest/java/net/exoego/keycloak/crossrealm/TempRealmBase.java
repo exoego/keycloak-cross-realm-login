@@ -366,6 +366,25 @@ abstract class TempRealmBase implements AutoCloseable {
         }
     }
 
+    final String addUserWithOtp(String username, String password, String secret) {
+        UserRepresentation user = new UserRepresentation();
+        user.setUsername(username);
+        user.setEmail(username + "@" + name + ".example");
+        user.setEmailVerified(true);
+        user.setEnabled(true);
+        user.setFirstName("Second");
+        user.setLastName("Factor");
+        CredentialRepresentation otp = new CredentialRepresentation();
+        otp.setType(CredentialRepresentation.TOTP);
+        otp.setSecretData("{\"value\":\"" + secret + "\"}");
+        otp.setCredentialData("{\"subType\":\"totp\",\"digits\":6,\"period\":30,\"algorithm\":\"HmacSHA1\"}");
+        user.setCredentials(List.of(passwordOf(password), otp));
+        try (Response response = realm.users().create(user)) {
+            assertEquals(201, response.getStatus(), response.readEntity(String.class));
+            return CreatedResponseUtil.getCreatedId(response);
+        }
+    }
+
     final String addServiceAccount(String clientId, String email) {
         ClientRepresentation client = new ClientRepresentation();
         client.setClientId(clientId);

@@ -40,8 +40,9 @@ final class Browser implements AutoCloseable {
     private static final String PASSKEY_REGISTER_BUTTON = "#registerWebAuthn";
     private static final String PASSKEY_BUTTON = "#authenticateWebAuthnButton";
     private static final String CHOOSER = "form#cross-realm-choices";
+    private static final String OTP_FORM = "form#kc-otp-login-form";
     private static final String MESSAGE_SELECTOR = "#input-error, #kc-error-message, .kc-feedback-text";
-    private static final String STEP_END_SELECTOR = MESSAGE_SELECTOR + ", " + CHOOSER;
+    private static final String STEP_END_SELECTOR = MESSAGE_SELECTOR + ", " + CHOOSER + ", " + OTP_FORM;
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private final HttpClient http = HttpClient.newBuilder()
@@ -163,6 +164,22 @@ final class Browser implements AutoCloseable {
         markPage();
         page.locator(PASSKEY_BUTTON).click();
         PasskeyChooser.pick(username, index);
+        waitForEnd(STEP_END_SELECTOR);
+        return result();
+    }
+
+    boolean isOtpPage() {
+        return page.locator(OTP_FORM).count() > 0;
+    }
+
+    String otpError() {
+        return text(page.locator("#input-error-otp-code, " + MESSAGE_SELECTOR));
+    }
+
+    LoginResult submitOtp(String code) {
+        page.locator("#otp").fill(code);
+        markPage();
+        page.locator("#kc-login").click();
         waitForEnd(STEP_END_SELECTOR);
         return result();
     }

@@ -90,6 +90,29 @@ After a password, the home realm resets the password failures of the user when t
 After a passkey, nothing resets.
 A later login skips the first broker login flow, so then only the post login flow resets the failures.
 
+## Second factor in the home realm
+
+The entry realm checks one credential.
+The home realm asks for its own second factor in the post login flow of the identity provider, with the standard steps of Keycloak.
+The browser flow of the home realm does not run in a login through the entry realm, so a second factor there is not asked.
+
+Add a conditional subflow after "Cross Realm Session Cleanup" in the post login flow.
+
+| Step | Requirement |
+|---|---|
+| Cross Realm Session Cleanup | Required |
+| Subflow | Conditional |
+| Condition - user configured | Required |
+| OTP Form | Required |
+
+A user with an OTP then sees the OTP page of the home realm after the login page of the entry realm.
+A user without one sees no extra page.
+A wrong code counts as a failure in the home realm.
+The password failures reset only after the right code.
+
+To skip the second factor after a passkey, add "Condition - credential" to the subflow, set to Required.
+Set its credentials to `webauthn-passwordless` and turn "Included" off.
+
 ## Passkeys
 
 The entry realm and the home realms must share the relying party ID.
