@@ -33,7 +33,8 @@ final class EntrySession {
         return HomeSubject.parse(brokerContext.getId())
                 .filter(parsed -> parsed.home().realmId().equals(homeRealm.getId()))
                 .flatMap(parsed -> CrossRealmComponents.realmIdOf(session, parsed.componentId()))
-                .map(realmId -> new EntrySession(session, session.realms().getRealm(realmId), brokerContext));
+                .map(realmId -> session.realms().getRealm(realmId))
+                .map(entryRealm -> new EntrySession(session, entryRealm, brokerContext));
     }
 
     static void succeed(AuthenticationFlowContext context, Optional<String> credentialType) {
@@ -48,16 +49,22 @@ final class EntrySession {
         if (brokerContext.getBrokerSessionId() == null) {
             return Optional.empty();
         }
-        UserSessionModel userSession = session.sessions().getUserSession(realm, sid());
+        String sid = sid();
+        UserSessionModel userSession = session.sessions().getUserSession(realm, sid);
+        if (!isOf(userSession)) {
+            userSession = session.sessions().getOfflineUserSession(realm, sid);
+        }
         if (!isOf(userSession)) {
             return Optional.empty();
         }
         String method = userSession.getNote(METHOD_NOTE);
-        if (method == null) {
-            return Optional.empty();
+        if (PASSWORD.equals(method)) {
+            return Optional.of(PasswordCredentialModel.TYPE);
         }
-        return Optional.of(PASSKEY.equals(method) ? WebAuthnCredentialModel.TYPE_PASSWORDLESS
-                : PasswordCredentialModel.TYPE);
+        if (PASSKEY.equals(method)) {
+            return Optional.of(WebAuthnCredentialModel.TYPE_PASSWORDLESS);
+        }
+        return Optional.empty();
     }
 
     void remove() {

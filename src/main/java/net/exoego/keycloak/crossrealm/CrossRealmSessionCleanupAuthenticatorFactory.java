@@ -34,6 +34,7 @@ public class CrossRealmSessionCleanupAuthenticatorFactory extends SimpleAuthenti
 
     @Override
     public String getHelpText() {
-        return "Removes the session of the entry realm after the broker login. It acts only for a user of a cross-realm-users component.";
+        return "Removes the session of the entry realm after the broker login. It acts only for a user of a cross-realm-users component. "
+                + "It also records whether the person used a password or a passkey at the entry realm.";
     }
 }

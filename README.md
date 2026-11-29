@@ -85,6 +85,11 @@ The first one removes it, so the second one can end on an error page or on the l
 
 Keep the SSO session lifetime of the entry realm short as a second line of defense.
 
+Both authenticators also read whether the person used a password or a passkey at the entry realm.
+After a password, the home realm resets the password failures of the user when the login ends, as after a direct login with a password.
+After a passkey, nothing resets.
+A later login skips the first broker login flow, so then only the post login flow resets the failures.
+
 ## Passkeys
 
 The entry realm and the home realms must share the relying party ID.
