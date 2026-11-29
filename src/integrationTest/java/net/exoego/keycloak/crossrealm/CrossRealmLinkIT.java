@@ -6,10 +6,12 @@ import java.util.UUID;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.keycloak.representations.idm.UserSessionRepresentation;
 
 import static net.exoego.keycloak.crossrealm.KeycloakEnvironment.KEYCLOAK;
 import static net.exoego.keycloak.crossrealm.Logins.proxyId;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CrossRealmLinkIT {
@@ -134,10 +136,13 @@ class CrossRealmLinkIT {
             String userId = home.addUser(username, PASSWORD, true);
             home.setName(userId, "Link", "User");
             Logins.logIn(entry.name(), username, PASSWORD);
+            String earlier = entry.resource().users().get(proxyId(entry.name(), home.id(), userId))
+                    .getUserSessions().get(0).getId();
 
             browser.loginThroughBroker(home.name(), HOME_CLIENT, ALIAS, username, PASSWORD).code();
 
-            assertEquals(1, entry.resource().users().get(linkedSubject(home, userId)).getUserSessions().size());
+            assertEquals(List.of(earlier), entry.resource().users().get(linkedSubject(home, userId))
+                    .getUserSessions().stream().map(UserSessionRepresentation::getId).toList());
         }
     }
 
@@ -258,6 +263,7 @@ class CrossRealmLinkIT {
             String secret = UUID.randomUUID().toString();
             String userId = home.addUser(username, PASSWORD, true);
             home.setName(userId, "Link", "User");
+            home.enableEvents();
             home.addPublicClient(HOME_CLIENT);
             home.addFirstBrokerLoginFlow(FLOW, "cross-realm-link");
             home.addPostBrokerLoginFlow(POST_FLOW, "cross-realm-session-cleanup", 1);
@@ -270,8 +276,34 @@ class CrossRealmLinkIT {
             assertTrue(result.error().contains("Unexpected error"), result.error());
             assertEquals(0, home.resource().users().get(userId).getUserSessions().size());
             assertTrue(KEYCLOAK.getLogs().lines().anyMatch(line -> line.contains(" ERROR ")
-                    && line.contains("The identity provider gives no session ID. "
-                            + "Use an OpenID Connect identity provider for the entry realm.")));
+                    && line.contains("The identity provider " + ALIAS + " of the realm " + home.name()
+                            + " is not of type OpenID Connect. Use an OpenID Connect identity provider for the entry realm.")));
+            Await.until("a failed post login event of the user", () -> !home.resource().getEvents(
+                    List.of("IDENTITY_PROVIDER_POST_LOGIN_ERROR"), null, userId, null, null, null, null, null).isEmpty());
+        }
+    }
+
+    @Test
+    void theClientGoesOnToTheHomeRealmWithNoPage() throws Exception {
+        try (TempRealm home = brokeredHomeWithCleanup("broker-" + UUID.randomUUID(), 1); Browser browser = new Browser()) {
+            String userId = home.addUser(username, PASSWORD, true);
+            home.setName(userId, "Link", "User");
+            entry.addUserAttributeMapper(Logins.CLIENT, "home_realm", "home_realm");
+
+            LoginResult entryLogin = browser.login(entry.name(), Logins.CLIENT, username, PASSWORD);
+            IdToken entryToken = browser.exchange(entry.name(), Logins.CLIENT, entryLogin.code());
+            assertEquals(home.name(), entryToken.claims().get("home_realm"));
+            String proxy = proxyId(entry.name(), home.id(), userId);
+            assertEquals(1, entry.resource().users().get(proxy).getUserSessions().size());
+
+            LoginResult result = browser.goThroughBroker(home.name(), HOME_CLIENT, ALIAS);
+
+            assertFalse(result.isLoginForm());
+            assertTrue(browser.url().startsWith(Browser.REDIRECT_URI), browser.url());
+            IdToken token = browser.exchange(home.name(), HOME_CLIENT, result.code());
+            assertEquals(userId, token.subject());
+            assertEquals(0, entry.resource().users().get(proxy).getUserSessions().size());
+            assertEquals(1, home.resource().users().get(userId).getUserSessions().size());
         }
     }
 

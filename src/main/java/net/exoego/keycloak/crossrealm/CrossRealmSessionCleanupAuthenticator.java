@@ -10,6 +10,7 @@ import org.keycloak.authentication.AuthenticationFlowError;
 import org.keycloak.authentication.Authenticator;
 import org.keycloak.authentication.authenticators.broker.util.PostBrokerLoginConstants;
 import org.keycloak.authentication.authenticators.broker.util.SerializedBrokeredIdentityContext;
+import org.keycloak.broker.oidc.OIDCIdentityProvider;
 import org.keycloak.broker.provider.BrokeredIdentityContext;
 import org.keycloak.events.Errors;
 import org.keycloak.models.KeycloakSession;
@@ -21,8 +22,6 @@ import org.keycloak.services.messages.Messages;
 final class CrossRealmSessionCleanupAuthenticator implements Authenticator {
 
     private static final Logger LOG = Logger.getLogger(CrossRealmSessionCleanupAuthenticator.class);
-    private static final String NO_SESSION_ID = "The identity provider gives no session ID. "
-            + "Use an OpenID Connect identity provider for the entry realm.";
 
     @Override
     public void authenticate(AuthenticationFlowContext context) {
@@ -38,9 +37,11 @@ final class CrossRealmSessionCleanupAuthenticator implements Authenticator {
                 .map(realmId -> session.realms().getRealm(realmId))
                 .orElse(null);
         if (entryRealm != null) {
-            if (brokerContext.getBrokerSessionId() == null) {
-                LOG.error(NO_SESSION_ID);
-                context.getEvent().error(Errors.IDENTITY_PROVIDER_LOGIN_FAILURE);
+            if (!(brokerContext.getIdp() instanceof OIDCIdentityProvider)) {
+                LOG.errorf("The identity provider %s of the realm %s is not of type OpenID Connect. "
+                        + "Use an OpenID Connect identity provider for the entry realm.",
+                        brokerContext.getIdpConfig().getAlias(), context.getRealm().getName());
+                context.getEvent().user(context.getUser()).error(Errors.IDENTITY_PROVIDER_LOGIN_FAILURE);
                 context.failureChallenge(AuthenticationFlowError.IDENTITY_PROVIDER_ERROR, context.form()
                         .setError(Messages.IDENTITY_PROVIDER_UNEXPECTED_ERROR)
                         .createErrorPage(Response.Status.BAD_REQUEST));

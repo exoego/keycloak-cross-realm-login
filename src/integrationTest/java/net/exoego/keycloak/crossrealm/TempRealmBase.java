@@ -1,6 +1,7 @@
 package net.exoego.keycloak.crossrealm;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -62,7 +63,9 @@ abstract class TempRealmBase implements AutoCloseable {
 
     final void setFrontendUrl(String url) {
         RealmRepresentation rep = realm.toRepresentation();
-        rep.setAttributes(Map.of("frontendUrl", url));
+        Map<String, String> attributes = new HashMap<>(rep.getAttributesOrEmpty());
+        attributes.put("frontendUrl", url);
+        rep.setAttributes(attributes);
         realm.update(rep);
     }
 
