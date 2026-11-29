@@ -62,7 +62,7 @@ Its first broker login flow must have only the authenticator "Cross Realm Link",
 4. Set this flow as "First login flow override" of the identity provider.
 
 The authenticator reads the subject of the token of the entry realm.
-It links the identity only when the subject names an enabled user of this home realm.
+It links the identity only when the subject names an enabled user of this home realm that is not locked out.
 Any other login ends on an error page.
 It creates no user and never asks to link an account.
 
