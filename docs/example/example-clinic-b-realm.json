@@ -1,0 +1,117 @@
+{
+  "realm": "example-clinic-b",
+  "displayName": "Clinic B",
+  "enabled": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "failureFactor": 5,
+  "webAuthnPolicyPasswordlessPasskeysEnabled": true,
+  "clients": [
+    {
+      "clientId": "example-app",
+      "name": "Example app",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:3000/callback"
+      ]
+    }
+  ],
+  "authenticationFlows": [
+    {
+      "alias": "cross-realm-link-flow",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "cross-realm-link",
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false
+        }
+      ]
+    },
+    {
+      "alias": "cross-realm-cleanup-flow",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "cross-realm-session-cleanup",
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false
+        }
+      ]
+    }
+  ],
+  "identityProviders": [
+    {
+      "alias": "entry",
+      "providerId": "oidc",
+      "enabled": true,
+      "firstBrokerLoginFlowAlias": "cross-realm-link-flow",
+      "postBrokerLoginFlowAlias": "cross-realm-cleanup-flow",
+      "config": {
+        "authorizationUrl": "http://localhost:8080/realms/example-entry/protocol/openid-connect/auth",
+        "tokenUrl": "http://localhost:8080/realms/example-entry/protocol/openid-connect/token",
+        "jwksUrl": "http://localhost:8080/realms/example-entry/protocol/openid-connect/certs",
+        "useJwksUrl": "true",
+        "validateSignature": "true",
+        "clientAuthMethod": "client_secret_post",
+        "clientId": "clinic-b-broker",
+        "clientSecret": "replace-with-a-secret-for-clinic-b",
+        "defaultScope": "openid"
+      }
+    }
+  ],
+  "components": {
+    "org.keycloak.userprofile.UserProfileProvider": [
+      {
+        "providerId": "declarative-user-profile",
+        "subComponents": {},
+        "config": {
+          "kc.user.profile.config": [
+            "{\n  \"attributes\": [\n    {\n      \"name\": \"username\",\n      \"displayName\": \"${username}\",\n      \"validations\": {\n        \"length\": {\n          \"min\": 3,\n          \"max\": 255\n        },\n        \"username-prohibited-characters\": {},\n        \"up-username-not-idn-homograph\": {},\n        \"pattern\": {\n          \"pattern\": \"^[^@]+@clinic-b$\"\n        }\n      },\n      \"permissions\": {\n        \"view\": [\n          \"admin\",\n          \"user\"\n        ],\n        \"edit\": [\n          \"admin\",\n          \"user\"\n        ]\n      },\n      \"multivalued\": false\n    },\n    {\n      \"name\": \"email\",\n      \"displayName\": \"${email}\",\n      \"validations\": {\n        \"email\": {},\n        \"length\": {\n          \"max\": 255\n        }\n      },\n      \"permissions\": {\n        \"view\": [\n          \"admin\",\n          \"user\"\n        ],\n        \"edit\": [\n          \"admin\",\n          \"user\"\n        ]\n      },\n      \"multivalued\": false\n    },\n    {\n      \"name\": \"firstName\",\n      \"displayName\": \"${firstName}\",\n      \"required\": {\n        \"roles\": [\n          \"user\"\n        ]\n      },\n      \"validations\": {\n        \"length\": {\n          \"max\": 255\n        },\n        \"person-name-prohibited-characters\": {}\n      },\n      \"permissions\": {\n        \"view\": [\n          \"admin\",\n          \"user\"\n        ],\n        \"edit\": [\n          \"admin\",\n          \"user\"\n        ]\n      },\n      \"multivalued\": false\n    },\n    {\n      \"name\": \"lastName\",\n      \"displayName\": \"${lastName}\",\n      \"required\": {\n        \"roles\": [\n          \"user\"\n        ]\n      },\n      \"validations\": {\n        \"length\": {\n          \"max\": 255\n        },\n        \"person-name-prohibited-characters\": {}\n      },\n      \"permissions\": {\n        \"view\": [\n          \"admin\",\n          \"user\"\n        ],\n        \"edit\": [\n          \"admin\",\n          \"user\"\n        ]\n      },\n      \"multivalued\": false\n    }\n  ]\n}"
+          ]
+        }
+      }
+    ]
+  },
+  "users": [
+    {
+      "username": "rina@clinic-b",
+      "enabled": true,
+      "email": "rina@clinic-b.example.org",
+      "emailVerified": true,
+      "firstName": "Rina",
+      "lastName": "Baba",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "rina-password"
+        }
+      ]
+    },
+    {
+      "username": "sota@clinic-b",
+      "enabled": true,
+      "firstName": "Sota",
+      "lastName": "Kato",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "sota-password"
+        }
+      ]
+    }
+  ]
+}
