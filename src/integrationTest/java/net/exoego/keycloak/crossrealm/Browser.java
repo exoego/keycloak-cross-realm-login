@@ -205,6 +205,17 @@ final class Browser implements AutoCloseable {
         return result();
     }
 
+    LoginResult postResetFormWithoutIdentifier(String realm, String clientId) {
+        open(realm, clientId);
+        waitForEnd(LOGIN_FORM + ", " + STEP_END_SELECTOR);
+        page.locator("a[href*='reset-credentials']").click();
+        page.locator("#username").evaluate("input => input.remove()");
+        markPage();
+        page.locator("#kc-form-buttons").click();
+        waitForEnd(STEP_END_SELECTOR);
+        return result();
+    }
+
     void resetPasswordWithLink(String link, String newPassword) {
         page.navigate(link);
         page.locator("#password-new").fill(newPassword);

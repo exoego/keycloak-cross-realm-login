@@ -168,6 +168,44 @@ class PasswordResetIT {
     }
 
     @Test
+    void aUserWithNoEmailGetsNoMailAndTheSamePage() {
+        try (TempRealm home = resettableHome(); TempRealm other = resettableHome(); Browser browser = new Browser()) {
+            home.enableEvents();
+            String userId = home.addUser(username, null, true, OLD);
+            String otherName = "other-" + UUID.randomUUID();
+            other.addUser(otherName, OLD, true);
+            String sentPage = pageAfterAsking(browser, otherName);
+            awaitMail(otherName + "@" + other.name() + ".example");
+
+            assertEquals(sentPage, pageAfterAsking(browser, username));
+
+            Await.staysTrue("no mail", () -> home.events("SEND_RESET_PASSWORD", userId).isEmpty()
+                    && home.events("SEND_RESET_PASSWORD_ERROR", userId).isEmpty());
+        }
+    }
+
+    @Test
+    void aUserWithNoPasswordGetsTheMail() {
+        try (TempRealm home = resettableHome(); Browser browser = new Browser()) {
+            home.addUserWithoutPassword(username);
+
+            LoginResult result = browser.askToResetPassword(entry.name(), CLIENT, username);
+
+            assertEquals(SENT, result.error());
+            awaitMail(address(home));
+        }
+    }
+
+    @Test
+    void aPostWithoutTheIdentifierFieldGetsTheStandardError() {
+        try (Browser browser = new Browser()) {
+            LoginResult result = browser.postResetFormWithoutIdentifier(entry.name(), CLIENT);
+
+            assertEquals("Please specify username.", result.error());
+        }
+    }
+
+    @Test
     void anEmptyIdentifierGetsTheStandardError() {
         try (Browser browser = new Browser()) {
             LoginResult result = browser.askToResetPassword(entry.name(), CLIENT, " ");

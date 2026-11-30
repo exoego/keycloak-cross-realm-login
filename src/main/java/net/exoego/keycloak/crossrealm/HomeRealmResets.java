@@ -43,7 +43,7 @@ final class HomeRealmResets {
         UserModel user = candidate.user();
         String email = user.getEmail();
         if (!home.isResetPasswordAllowed() || !user.isEnabled() || !user.isEmailVerified()
-                || email == null || email.isBlank()) {
+                || email == null) {
             return;
         }
         int lifespan = home.getActionTokenGeneratedByUserLifespan(ResetCredentialsActionToken.TOKEN_TYPE);
