@@ -187,3 +187,37 @@ Options not taken.
 - An identity provider button on the shared page.
   - Good: no lookup and no new authenticator.
   - Bad: it shows the list of providers to everyone. It works only with few providers.
+
+## How a client comes back after the entry session is removed
+
+Decided in [#22](https://github.com/exoego/keycloak-cross-realm-login/issues/22).
+
+The client remembers the home realm and goes there first. The extension adds no code for it.
+
+- At the first login, the client reads the claim `home_realm` from the token of the entry realm and stores the name.
+- When it comes back, it sends the authorization request to the stored home realm with `prompt=none`. With a live session there, it gets a code and no page.
+- With no session, the home realm answers `login_required`. The client then starts again at the entry realm.
+- At logout, the client uses the end session endpoint of the home realm with `id_token_hint`, and forgets the name. No realm keeps a session of the user.
+
+Reasons.
+
+- The entry session is gone, so the entry realm cannot know the user. The home realm has the only session, so the client must ask it.
+- It needs no new code in Keycloak, and no second session to keep in step.
+- The stored name is only a hint. It grants nothing. A name of another home realm finds no session, so the client falls back to the entry realm.
+- `prompt=none` never shows a page. A plain request with `kc_idp_hint` would show the login page of the entry realm when the home realm has no session. A person who then logs in as a user of another home realm ends on an error page.
+
+Costs.
+
+- Every client must store the name and follow the three steps.
+- A stored name that is no realm, or a realm that does not know the client, ends on an error page of Keycloak. The client gets no answer, so it must keep others from writing the name.
+- Single sign-on works only between clients that share the stored name. A cookie of a shared parent domain or the storage of one origin can share it.
+- The stored name shows the tenant of the person to anyone who can read that storage of the browser.
+
+Options not taken.
+
+- Keep the entry session as long as the home session.
+  - Good: the entry realm still finds a session, so a client needs no stored name.
+  - Bad: there are two sessions for one login. Logout must end both, which needs code for logout propagation. It undoes the removal of the entry session.
+- The entry realm finds a live home realm session by a cookie.
+  - Good: the client needs no stored name.
+  - Bad: the cookies of Keycloak are scoped to the path of one realm. So it needs a custom cookie and an authenticator that reads the session of another realm.

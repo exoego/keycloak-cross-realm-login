@@ -17,6 +17,8 @@ A *home realm* stores users and their credentials. There is usually one for each
 4. The client starts a login at the home realm. The home realm uses the entry realm as an identity provider and shows no login page. It can still ask for its own second factor.
 5. The home realm removes the session of the entry realm.
 
+The client remembers the home realm and goes there first when it comes back. See "Coming back to a client".
+
 The login at the entry realm follows the rules of the home realm.
 
 - When the password matches users in several home realms, the page asks which realm to use.
@@ -89,6 +91,60 @@ Both authenticators also read whether the person used a password or a passkey at
 After a password, the home realm resets the password failures of the user when the login ends, as after a direct login with a password.
 After a passkey alone, nothing resets.
 A later login skips the first broker login flow, so then only the post login flow resets the failures.
+
+## Coming back to a client
+
+The home realm removes the session of the entry realm.
+So a second client, or the same client after its tokens are gone, finds no session at the entry realm.
+It would show the login page again, although the home realm still has a session.
+The client avoids this when it remembers the home realm and asks the home realm first.
+Keycloak needs no extra code for this.
+
+1. First login.
+   The client has no stored home realm.
+   It starts at the entry realm and reads the claim `home_realm` from the ID token.
+   It stores the name and starts a login at the home realm with `kc_idp_hint=<alias>`, the alias of the entry realm identity provider.
+2. Coming back.
+   The client has a stored home realm.
+   It sends the authorization request to that home realm with `prompt=none`.
+   With a live session of the home realm, it gets a code and no page.
+   With no session, Keycloak redirects to the redirect URI with `error=login_required`.
+   The client then starts again at the entry realm, as in step 1.
+3. Logout.
+   The client logs out at the home realm and forgets the stored name.
+   It uses the end session endpoint with `id_token_hint`.
+   The home realm then has no session, and the entry realm has none either.
+
+```
+# 1. First login, at the entry realm
+https://<host>/realms/<entry realm>/protocol/openid-connect/auth?client_id=<entry client>&response_type=code&scope=openid&redirect_uri=<redirect uri>
+
+# 1. Then at the home realm, after the claim home_realm is read
+https://<host>/realms/<home realm>/protocol/openid-connect/auth?client_id=<home client>&response_type=code&scope=openid&redirect_uri=<redirect uri>&kc_idp_hint=<alias>
+
+# 2. Coming back
+https://<host>/realms/<home realm>/protocol/openid-connect/auth?client_id=<home client>&response_type=code&scope=openid&redirect_uri=<redirect uri>&prompt=none
+
+# 3. Logout
+https://<host>/realms/<home realm>/protocol/openid-connect/logout?id_token_hint=<id token>
+```
+
+The stored name is only a hint.
+It grants nothing.
+A name of another home realm finds no session there, so the client falls back to the entry realm.
+A name that is no realm, or a realm that does not know the client, ends on an error page of Keycloak and never comes back to the client.
+So store the name where only the client can write it, and store only a name from a token of the entry realm.
+
+Single sign-on works only between clients that share the stored name.
+They can share it with a cookie of a shared parent domain, or with the storage of one origin.
+
+The stored name shows the tenant of the person to anyone who can read that storage of the browser.
+
+The client asks with `prompt=none` first and not with a plain request with `kc_idp_hint`.
+Without a session of the home realm, the plain request shows the login page of the entry realm.
+A person who then logs in as a user of another home realm ends on an error page of the stored home realm.
+With `prompt=none`, a request with no session never shows a page.
+It answers `login_required`, with or without `kc_idp_hint`.
 
 ## Second factor in the home realm
 
