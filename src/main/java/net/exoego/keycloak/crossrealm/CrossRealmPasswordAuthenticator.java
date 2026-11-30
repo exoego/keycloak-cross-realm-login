@@ -201,6 +201,9 @@ final class CrossRealmPasswordAuthenticator implements Authenticator {
         boolean hasPassword = password != null && !password.isEmpty();
         List<Candidate> candidates = hasPassword
                 ? context.getSession().getProvider(CandidateLookup.class).findByIdentifier(context.getRealm(), identifier)
+                        .stream()
+                        .filter(logins::hasPassword)
+                        .toList()
                 : List.of();
         if (candidates.isEmpty()) {
             // The answer must not come sooner when nobody has the identifier.

@@ -19,6 +19,7 @@ import org.keycloak.models.PasswordPolicy;
 import org.keycloak.models.RealmModel;
 import org.keycloak.models.UserCredentialModel;
 import org.keycloak.models.UserModel;
+import org.keycloak.models.credential.PasswordCredentialModel;
 import org.keycloak.services.managers.AuthenticationManager;
 import org.keycloak.services.managers.BruteForceProtector;
 
@@ -36,6 +37,11 @@ final class HomeRealmLogins {
         this.entryRealm = entryRealm;
         this.connection = connection;
         this.protector = session.getProvider(BruteForceProtector.class);
+    }
+
+    boolean hasPassword(Candidate candidate) {
+        return HomeRealmContext.call(session, candidate.realm(),
+                () -> candidate.user().credentialManager().isConfiguredFor(PasswordCredentialModel.TYPE));
     }
 
     HomeAttempt check(Candidate candidate, String password) {
