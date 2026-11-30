@@ -9,6 +9,7 @@ import org.keycloak.models.RealmModel;
 import org.keycloak.models.UserSessionModel;
 import org.keycloak.models.credential.PasswordCredentialModel;
 import org.keycloak.models.credential.WebAuthnCredentialModel;
+import org.keycloak.services.managers.AuthenticationManager;
 
 final class EntrySession {
 
@@ -39,6 +40,9 @@ final class EntrySession {
 
     static void succeed(AuthenticationFlowContext context, Optional<String> credentialType) {
         if (credentialType.isPresent()) {
+            if (PasswordCredentialModel.TYPE.equals(credentialType.get())) {
+                context.getAuthenticationSession().setAuthNote(AuthenticationManager.PASSWORD_VALIDATED, "true");
+            }
             context.success(credentialType.get());
         } else {
             context.success();

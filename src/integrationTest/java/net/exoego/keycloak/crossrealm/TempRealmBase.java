@@ -301,6 +301,44 @@ abstract class TempRealmBase implements AutoCloseable {
         realm.update(rep);
     }
 
+    final void forbidPasskeys() {
+        RealmRepresentation rep = realm.toRepresentation();
+        rep.setWebAuthnPolicyPasswordlessPasskeysEnabled(false);
+        realm.update(rep);
+    }
+
+    final void useBrowserFlowWithPasswordlessStep(String stepRequirement, String subflowRequirement) {
+        String alias = "browser-with-passkey-step";
+        String subflow = "passkey-subflow";
+        AuthenticationFlowRepresentation flow = new AuthenticationFlowRepresentation();
+        flow.setAlias(alias);
+        flow.setProviderId("basic-flow");
+        flow.setTopLevel(true);
+        flow.setBuiltIn(false);
+        try (Response response = realm.flows().createFlow(flow)) {
+            assertEquals(201, response.getStatus(), response.readEntity(String.class));
+        }
+        String parent = alias;
+        if (subflowRequirement != null) {
+            realm.flows().addExecutionFlow(alias,
+                    Map.of("alias", subflow, "type", "basic-flow", "provider", "basic-flow", "description", ""));
+            parent = subflow;
+        }
+        realm.flows().addExecution(parent, Map.of("provider", "webauthn-authenticator-passwordless"));
+        if (subflowRequirement != null) {
+            AuthenticationExecutionInfoRepresentation execution = realm.flows().getExecutions(alias).get(0);
+            execution.setRequirement(subflowRequirement);
+            realm.flows().updateExecutions(alias, execution);
+        }
+        for (AuthenticationExecutionInfoRepresentation execution : realm.flows().getExecutions(parent)) {
+            execution.setRequirement(stepRequirement);
+            realm.flows().updateExecutions(parent, execution);
+        }
+        RealmRepresentation rep = realm.toRepresentation();
+        rep.setBrowserFlow(alias);
+        realm.update(rep);
+    }
+
     final void setPasskeyUserVerification(String requirement) {
         RealmRepresentation rep = realm.toRepresentation();
         rep.setWebAuthnPolicyPasswordlessUserVerificationRequirement(requirement);
