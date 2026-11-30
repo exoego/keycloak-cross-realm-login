@@ -92,7 +92,7 @@ A temporary lockout in the home realms is safer than a permanent one.
 
 Decided in [#70](https://github.com/exoego/keycloak-cross-realm-login/issues/70).
 
-A login through the entry realm ends in the home realm as a brokered login. Keycloak resets the password failures of a user only at the end of a login that used a password, an OTP or a recovery code there. A brokered login uses none of them in the home realm. So without help, the failures stay until the failure reset time of the home realm passes.
+A login through the entry realm ends in the home realm as a brokered login. Keycloak resets the password failures of a user only at the end of a login that used a password, an OTP or a recovery code there. A brokered login uses none of them in the home realm, unless the home realm asks for an OTP after it. So without help, the failures stay until the failure reset time of the home realm passes.
 
 The extension makes a brokered login count as a password login in the home realm when the person used a password at the entry realm.
 
@@ -109,7 +109,7 @@ Reasons.
 
 What stays possible.
 
-- When the session of the entry realm is gone before the home realm reads it, nothing resets. Then only the failure reset time applies.
+- When the session of the entry realm is gone before the home realm reads it, only a right OTP code of the home realm resets the failures. Without one, only the failure reset time applies.
 
 Costs.
 
@@ -127,3 +127,35 @@ Options not taken.
 - Record a password credential in the home realm for every brokered login.
   - Good: no note in the session of the entry realm.
   - Bad: a login with a passkey would reset the password failures. A direct login with a passkey does not.
+
+## How the second factor of a home realm is asked
+
+Decided in [#20](https://github.com/exoego/keycloak-cross-realm-login/issues/20).
+
+The home realm asks for the second factor in its post broker login flow. The extension adds no code for it.
+
+- The flow has the cleanup of the entry session first, then a conditional subflow with "Condition - user configured" and "OTP Form".
+- "Condition - credential" in the subflow skips the second factor after a passkey. It reads the credential that the authenticators of the extension record in the home realm.
+- A right code resets the password failures, also after a passkey. Keycloak resets them after every login that used an OTP.
+
+Reasons.
+
+- The home realm keeps its own rule and its own credentials. Each home realm can differ.
+- It works with the standard steps of Keycloak. The integration tests log in with a right code, a wrong code, no OTP, a first and a later login, and a passkey.
+- A wrong code counts as a failure of the home user, and the password failures reset only after the right code.
+- A user without a second factor sees no extra page.
+
+Costs.
+
+- The user sees a page of the entry realm and then a page of the home realm.
+- The browser flow of the home realm does not run after brokering. An administrator must repeat its second factor in the post broker login flow. Nothing warns when it is missing.
+- The entry realm names the home realm and issues its token after the first factor only.
+
+Options not taken.
+
+- The entry realm asks, with the OTP credential of the home realm.
+  - Good: the user sees pages of one realm only.
+  - Bad: one more authenticator that reads credentials across realms. The rule of each home realm, such as who needs a second factor and which kinds count, must be rebuilt in the entry realm. With several matches, the second factor comes before the user chose a realm.
+- Out of scope.
+  - Good: no work.
+  - Bad: a login through the entry realm gets around the second factor of the home realm with no documented way to keep it.

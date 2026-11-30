@@ -89,6 +89,12 @@ abstract class TempRealmBase implements AutoCloseable {
         realm.update(rep);
     }
 
+    final void allowOtpCodeReuse() {
+        RealmRepresentation rep = realm.toRepresentation();
+        rep.setOtpPolicyCodeReusable(true);
+        realm.update(rep);
+    }
+
     final void addPublicClient(String clientId) {
         ClientRepresentation client = new ClientRepresentation();
         client.setClientId(clientId);
@@ -360,6 +366,25 @@ abstract class TempRealmBase implements AutoCloseable {
         user.setEmailVerified(emailVerified);
         user.setEnabled(enabled);
         user.setCredentials(List.of(passwordOf(password)));
+        try (Response response = realm.users().create(user)) {
+            assertEquals(201, response.getStatus(), response.readEntity(String.class));
+            return CreatedResponseUtil.getCreatedId(response);
+        }
+    }
+
+    final String addUserWithOtp(String username, String password, String secret) {
+        UserRepresentation user = new UserRepresentation();
+        user.setUsername(username);
+        user.setEmail(username + "@" + name + ".example");
+        user.setEmailVerified(true);
+        user.setEnabled(true);
+        user.setFirstName("Second");
+        user.setLastName("Factor");
+        CredentialRepresentation otp = new CredentialRepresentation();
+        otp.setType(CredentialRepresentation.TOTP);
+        otp.setSecretData("{\"value\":\"" + secret + "\"}");
+        otp.setCredentialData("{\"subType\":\"totp\",\"digits\":6,\"period\":30,\"algorithm\":\"HmacSHA1\"}");
+        user.setCredentials(List.of(passwordOf(password), otp));
         try (Response response = realm.users().create(user)) {
             assertEquals(201, response.getStatus(), response.readEntity(String.class));
             return CreatedResponseUtil.getCreatedId(response);

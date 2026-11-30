@@ -24,7 +24,7 @@ This document defines the terms used in this project.
 | Term | Meaning |
 |---|---|
 | First step | The login of the user at the entry realm, with a password or a passkey. |
-| Second step | The login of the client at the home realm. It uses the entry realm as an identity provider and shows no page. |
+| Second step | The login of the client at the home realm. It uses the entry realm as an identity provider and shows no login page. The home realm can still ask for its own second factor. |
 | Entry session | The user session of the entry realm that the first step creates. The second step removes it. |
 | Direct login | A login at a home realm that does not go through the entry realm. It is the reference. A login through the entry realm must obey the same rules of the home realm. |
 
