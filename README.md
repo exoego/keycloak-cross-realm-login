@@ -188,6 +188,7 @@ The default is the host name, so all realms must be served from one host name.
 The passwordless policy of the entry realm turns the passkey button on.
 The entry realm accepts a passkey of a home realm only when that home realm offers passkeys.
 It does when the passkey switch of its passwordless policy is on, or when its browser flow has an enabled step "WebAuthn Passwordless Authenticator", also inside subflows.
+A browser flow override of a client is not read, because the entry realm does not know the client of the home realm at that time.
 The home realm decides the checks.
 It uses its own relying party ID, its own extra origins, and its own lockout.
 It checks user verification when its own policy or the policy of the entry realm requires it.

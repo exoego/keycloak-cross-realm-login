@@ -227,6 +227,20 @@ class HomeRealmControlsLoginIT {
     }
 
     @Test
+    void aPasskeyIsRefusedWhenOnlyABrowserFlowOverrideOfAClientHasThePasswordlessStep() {
+        try (TempEntryRealm ownEntry = TempEntryRealm.withUserStorage(); TempRealm home = new TempRealm();
+                Browser browser = new Browser()) {
+            ownEntry.allowPasskeys();
+            browser.addVirtualAuthenticator();
+            Logins.registerPasskey(home, browser, username, PASSWORD);
+            home.forbidPasskeys();
+            home.overrideBrowserFlowWithPasswordlessStep(HOME_CLIENT, "REQUIRED", null);
+
+            assertPasskeyRefused(browser.loginWithPasskey(ownEntry.name(), CLIENT));
+        }
+    }
+
+    @Test
     void aPasskeyLoginThroughTheEntryRealmAsksForNoNewPasswordAfterThePasswordExpired() throws Exception {
         try (TempEntryRealm ownEntry = TempEntryRealm.withUserStorage(); TempRealm home = new TempRealm();
                 Browser browser = new Browser()) {
@@ -265,18 +279,23 @@ class HomeRealmControlsLoginIT {
     }
 
     @Test
-    void aLinkToTheProxyUserOfAnotherHomeRealmDoesNotLogInTheLinkedUser() {
-        try (TempRealm x = brokeredHome(); TempRealm y = new TempRealm(); Browser browser = new Browser()) {
+    void aUserCannotLinkTheIdentityOfAnotherHomeRealmFromTheAccountAndLogInWithIt() {
+        try (TempRealm x = brokeredHome(); TempRealm y = new TempRealm(); Browser owner = new Browser();
+                Browser other = new Browser()) {
             String linkedId = addUser(x);
             String otherName = username + "-other";
             String otherId = y.addUser(otherName, "other-password", true);
-            x.addFederatedIdentity(linkedId, ALIAS, proxyId(entry.name(), y.id(), otherId));
-            browser.login(entry.name(), CLIENT, otherName, "other-password").code();
+            y.setName(otherId, "Other", "User");
+            owner.login(x.name(), HOME_CLIENT, username, PASSWORD).code();
 
-            LoginResult result = browser.goThroughBroker(x.name(), HOME_CLIENT, ALIAS);
+            owner.linkIdentityProvider(x.name(), HOME_CLIENT, ALIAS, otherName, "other-password");
+            assertEquals(List.of(proxyId(entry.name(), y.id(), otherId)), x.resource().users().get(linkedId)
+                    .getFederatedIdentity().stream().map(link -> link.getUserId()).toList());
+            other.login(entry.name(), CLIENT, otherName, "other-password").code();
+            LoginResult result = other.goThroughBroker(x.name(), HOME_CLIENT, ALIAS);
 
-            assertRefused(browser, result);
-            assertNoLoginAtHome(x, linkedId, 0);
+            assertRefused(other, result);
+            assertNoLoginAtHome(x, linkedId, 1);
         }
     }
 

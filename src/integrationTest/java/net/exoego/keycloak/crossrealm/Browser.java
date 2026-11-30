@@ -41,6 +41,7 @@ final class Browser implements AutoCloseable {
     private static final String PASSKEY_BUTTON = "#authenticateWebAuthnButton";
     private static final String CHOOSER = "form#cross-realm-choices";
     private static final String OTP_FORM = "form#kc-otp-login-form";
+    private static final String LINK_CONFIRM_BUTTON = "#kc-continue";
     private static final String PASSWORD_UPDATE_FORM = "form#kc-passwd-update-form";
     private static final String MESSAGE_SELECTOR = "#input-error, #kc-error-message, .kc-feedback-text";
     private static final String STEP_END_SELECTOR = MESSAGE_SELECTOR + ", " + CHOOSER + ", " + OTP_FORM;
@@ -284,6 +285,21 @@ final class Browser implements AutoCloseable {
         page.locator("#password-confirm").fill(newPassword);
         page.locator("#kc-submit").click();
         waitForEnd(STEP_END_SELECTOR);
+        return result();
+    }
+
+    LoginResult linkIdentityProvider(String realm, String clientId, String alias, String username, String password) {
+        open(realm, clientId, "&kc_action=" + encode("idp_link:" + alias));
+        waitForEnd(LINK_CONFIRM_BUTTON + ", " + STEP_END_SELECTOR);
+        markPage();
+        page.locator(LINK_CONFIRM_BUTTON).click();
+        waitForEnd(LOGIN_FORM + ", " + STEP_END_SELECTOR);
+        if (!page.url().startsWith(REDIRECT_URI) && page.locator(LOGIN_FORM).count() > 0) {
+            page.locator("#username").fill(username);
+            page.locator("#password").fill(password);
+            page.locator("#kc-login").click();
+            waitForEnd(STEP_END_SELECTOR);
+        }
         return result();
     }
 

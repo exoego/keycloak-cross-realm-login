@@ -308,6 +308,18 @@ abstract class TempRealmBase implements AutoCloseable {
     }
 
     final void useBrowserFlowWithPasswordlessStep(String stepRequirement, String subflowRequirement) {
+        String alias = addFlowWithPasswordlessStep(stepRequirement, subflowRequirement);
+        RealmRepresentation rep = realm.toRepresentation();
+        rep.setBrowserFlow(alias);
+        realm.update(rep);
+    }
+
+    final void overrideBrowserFlowWithPasswordlessStep(String clientId, String stepRequirement,
+            String subflowRequirement) {
+        overrideBrowserFlow(clientId, addFlowWithPasswordlessStep(stepRequirement, subflowRequirement));
+    }
+
+    private String addFlowWithPasswordlessStep(String stepRequirement, String subflowRequirement) {
         String alias = "browser-with-passkey-step";
         String subflow = "passkey-subflow";
         AuthenticationFlowRepresentation flow = new AuthenticationFlowRepresentation();
@@ -334,9 +346,7 @@ abstract class TempRealmBase implements AutoCloseable {
             execution.setRequirement(stepRequirement);
             realm.flows().updateExecutions(parent, execution);
         }
-        RealmRepresentation rep = realm.toRepresentation();
-        rep.setBrowserFlow(alias);
-        realm.update(rep);
+        return alias;
     }
 
     final void setPasskeyUserVerification(String requirement) {
