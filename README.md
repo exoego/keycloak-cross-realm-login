@@ -139,6 +139,13 @@ Keycloak names a passkey by the username.
 A person with the same username in two home realms sees two entries that look the same in the browser.
 A home realm can change that name with its own login theme, in the template `webauthn-register.ftl`.
 
+## Users with no password or passkey
+
+A user with no password or passkey in Keycloak cannot log in at the entry realm.
+Such a user logs in through an external identity provider of the home realm.
+The login must start at the home realm.
+The entry realm answers as for an unknown identifier.
+
 ## Configuration
 
 The extension has its own SPI, `cross-realm-login`, with one provider, `default`.

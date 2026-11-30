@@ -159,3 +159,31 @@ Options not taken.
 - Out of scope.
   - Good: no work.
   - Bad: a login through the entry realm gets around the second factor of the home realm with no documented way to keep it.
+
+## How a user with no password or passkey logs in
+
+Decided in [#21](https://github.com/exoego/keycloak-cross-realm-login/issues/21).
+
+A user with no password or passkey in Keycloak logs in through a direct link to their home realm. There they use the identity provider of the home realm, for example the SAML of their company.
+
+The password login of the entry realm treats such a user like an unknown identifier. It counts no failure, writes no event, and hashes a dummy password.
+
+Reasons.
+
+- Nothing leaks to a caller with no login. The caller cannot lock the user and cannot tell the user from an unknown identifier.
+- It needs no custom code for the login itself.
+- It needs no lookup before the authentication. This extension exists to avoid that lookup.
+
+Costs.
+
+- There is no single shared page for everyone.
+- The client or the user must know the home realm.
+
+Options not taken.
+
+- A separate identifier step that sends the user to the identity provider.
+  - Good: everyone starts on the shared page.
+  - Bad: it brings back a lookup before the authentication. It tells a caller that the identifier belongs to a realm with that provider. It needs an authenticator and a mapping from the identifier to the provider.
+- An identity provider button on the shared page.
+  - Good: no lookup and no new authenticator.
+  - Bad: it shows the list of providers to everyone. It works only with few providers.

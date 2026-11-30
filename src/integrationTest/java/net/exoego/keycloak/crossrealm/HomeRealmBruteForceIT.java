@@ -262,6 +262,44 @@ class HomeRealmBruteForceIT {
         }
     }
 
+    @Test
+    void aUserWithoutPasswordLooksLikeAnUnknownIdentifierAndGetsNoFailureAndNoEvent() {
+        try (TempRealm home = protectedHome(5); Browser browser = new Browser()) {
+            String userId = home.addUserWithoutPassword(username);
+
+            LoginResult withoutPassword = browser.login(ENTRY, CLIENT, username, WRONG);
+            String withoutPasswordShape = browser.loginFormShape();
+            LoginResult unknown = browser.login(ENTRY, CLIENT, "nobody-" + UUID.randomUUID(), WRONG);
+            String unknownShape = browser.loginFormShape();
+
+            assertRejected(withoutPassword);
+            assertRejected(unknown);
+            assertEquals(unknownShape, withoutPasswordShape);
+            Await.staysTrue("no failure and no event",
+                    () -> home.numFailures(userId) == 0 && home.loginErrors(userId).isEmpty());
+        }
+    }
+
+    @Test
+    void aUserWithoutPasswordGetsNoFailureWhileTheSameIdentifierInAnotherRealmDoes() throws Exception {
+        try (TempRealm without = protectedHome(5); TempRealm with = protectedHome(5); Browser browser = new Browser()) {
+            String withoutId = without.addUserWithoutPassword(username);
+            String withId = with.addUser(username, PASSWORD, true);
+
+            assertRejected(browser.login(ENTRY, CLIENT, username, WRONG));
+
+            Await.until("a failure of the user with a password", () -> with.numFailures(withId) == 1);
+            assertEventOf(with, withId);
+            Await.staysTrue("nothing for the user without a password",
+                    () -> without.numFailures(withoutId) == 0 && without.loginErrors(withoutId).isEmpty());
+
+            LoginResult result = browser.login(ENTRY, CLIENT, username, PASSWORD);
+
+            assertFalse(result.isChooser());
+            assertEquals(proxyId(ENTRY, with.id(), withId), browser.exchange(ENTRY, CLIENT, result.code()).subject());
+        }
+    }
+
     private static TempRealm protectedHome(int failureFactor) {
         TempRealm home = new TempRealm();
         home.protectFromBruteForce(failureFactor);
