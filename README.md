@@ -71,7 +71,8 @@ It creates no user and never asks to link an account.
 Set "Post login flow" of the identity provider to a flow that starts with the authenticator "Cross Realm Session Cleanup", set to Required.
 It removes the session of the entry realm in each broker login through this identity provider, before the home realm finishes the login.
 It also removes the offline session with the same ID.
-It acts only when the subject names a user of this home realm.
+It removes sessions only when the subject names a user of this home realm.
+It refuses the login when the identity from the entry realm names another user than the one being logged in, for example after a user linked another identity from the account console.
 It trusts the subject and the session ID that the identity provider sends, so use this flow only for the identity provider of the entry realm.
 The session of the entry realm stays in these cases.
 
@@ -90,6 +91,7 @@ Keep the SSO session lifetime of the entry realm short as a second line of defen
 Both authenticators also read whether the person used a password or a passkey at the entry realm.
 After a password, the home realm resets the password failures of the user when the login ends, as after a direct login with a password.
 After a passkey alone, nothing resets.
+After a password, the home realm also checks the expiry of the password policy, so an expired password asks for a new one in the second step.
 A later login skips the first broker login flow, so then only the post login flow resets the failures.
 
 ## Coming back to a client
@@ -184,6 +186,9 @@ The entry realm and the home realms must share the relying party ID.
 The default is the host name, so all realms must be served from one host name.
 
 The passwordless policy of the entry realm turns the passkey button on.
+The entry realm accepts a passkey of a home realm only when that home realm offers passkeys.
+It does when the passkey switch of its passwordless policy is on, or when its browser flow has an enabled step "WebAuthn Passwordless Authenticator", also inside subflows.
+A browser flow override of a client is not read, because the entry realm does not know the client of the home realm at that time.
 The home realm decides the checks.
 It uses its own relying party ID, its own extra origins, and its own lockout.
 It checks user verification when its own policy or the policy of the entry realm requires it.

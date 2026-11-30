@@ -92,7 +92,7 @@ final class HomeRealmPasskeys {
         return HomeRealmContext.call(session, candidate.realm(), () -> {
             String lockout = logins.lockoutError(candidate);
             boolean valid = false;
-            if (lockout == null) {
+            if (lockout == null && HomeRealmOffersPasskeys.offers(candidate.realm())) {
                 WebAuthnPolicy policy = candidate.realm().getWebAuthnPolicyPasswordless();
                 String rpId = isBlank(policy.getRpId()) ? baseHost : policy.getRpId();
                 ServerProperty server = serverProperty(origin, rpId, challenge);

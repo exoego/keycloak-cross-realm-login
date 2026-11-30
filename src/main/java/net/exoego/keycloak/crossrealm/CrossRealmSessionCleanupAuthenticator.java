@@ -30,6 +30,19 @@ final class CrossRealmSessionCleanupAuthenticator implements Authenticator {
                 context.getAuthenticationSession(), PostBrokerLoginConstants.PBL_BROKERED_IDENTITY_CONTEXT);
         Objects.requireNonNull(serialized, "The flow runs only after a broker login");
         BrokeredIdentityContext brokerContext = serialized.deserialize(session, context.getAuthenticationSession());
+        boolean namesAnotherUser = HomeSubject.parseOurs(session, brokerContext.getId())
+                .filter(subject -> !subject.names(context.getRealm(), context.getUser()))
+                .isPresent();
+        if (namesAnotherUser) {
+            LOG.errorf("The identity %s of the identity provider %s does not name the user %s of the realm %s.",
+                    brokerContext.getId(), brokerContext.getIdpConfig().getAlias(), context.getUser().getId(),
+                    context.getRealm().getName());
+            context.getEvent().user(context.getUser()).error(Errors.IDENTITY_PROVIDER_LOGIN_FAILURE);
+            context.failureChallenge(AuthenticationFlowError.IDENTITY_PROVIDER_ERROR, context.form()
+                    .setError(Messages.IDENTITY_PROVIDER_UNEXPECTED_ERROR)
+                    .createErrorPage(Response.Status.FORBIDDEN));
+            return;
+        }
         Optional<EntrySession> entrySession = EntrySession.find(session, context.getRealm(), brokerContext);
         if (entrySession.isEmpty()) {
             context.success();

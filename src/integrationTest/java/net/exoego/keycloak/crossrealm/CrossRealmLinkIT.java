@@ -196,7 +196,7 @@ class CrossRealmLinkIT {
     }
 
     @Test
-    void theEntrySessionOfAUserOfAnotherHomeRealmStays() throws Exception {
+    void aSubjectOfAnotherHomeRealmIsRefusedAndItsEntrySessionStays() throws Exception {
         String secret = UUID.randomUUID().toString();
         String clientId = "broker-" + UUID.randomUUID();
         try (TempRealm plain = new TempRealm(); TempRealm home = new TempRealm(); TempRealm other = new TempRealm();
@@ -220,10 +220,16 @@ class CrossRealmLinkIT {
             home.setPostBrokerLoginFlow(ALIAS, POST_FLOW);
             home.addFederatedIdentity(userId, ALIAS, otherProxy);
 
-            browser.loginThroughBroker(home.name(), HOME_CLIENT, ALIAS, username, PASSWORD).code();
+            LoginResult result = browser.loginThroughBroker(home.name(), HOME_CLIENT, ALIAS, username, PASSWORD);
 
-            assertEquals(1, home.resource().users().get(userId).getUserSessions().size());
+            assertTrue(result.error().contains("Unexpected error"), result.error());
+            assertFalse(browser.url().startsWith(Browser.REDIRECT_URI), browser.url());
+            Await.staysTrue("no session of the home user",
+                    () -> home.resource().users().get(userId).getUserSessions().isEmpty());
             assertEquals(1, entry.resource().users().get(otherProxy).getUserSessions().size());
+            assertTrue(KEYCLOAK.getLogs().lines().anyMatch(line -> line.contains(" ERROR ")
+                    && line.contains("The identity " + otherProxy + " of the identity provider " + ALIAS
+                            + " does not name the user " + userId + " of the realm " + home.name() + ".")));
         }
     }
 
