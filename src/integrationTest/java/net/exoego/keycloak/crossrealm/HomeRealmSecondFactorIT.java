@@ -4,6 +4,7 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -68,7 +69,7 @@ class HomeRealmSecondFactorIT {
 
             assertTrue(browser.isOtpPage());
             assertFalse(result.isLoginForm());
-            assertFalse(browser.otpError().isEmpty());
+            assertEquals("Invalid authenticator code.", result.error());
             Await.until("a failure", () -> home.numFailures(userId) == 1);
         }
     }
@@ -80,10 +81,10 @@ class HomeRealmSecondFactorIT {
             String userId = home.addUser(username, PASSWORD, true);
             home.setName(userId, "Second", "Factor");
 
-            String code = browser.loginThroughBroker(home.name(), HOME_CLIENT, ALIAS, username, PASSWORD).code();
+            LoginResult result = browser.loginThroughBroker(home.name(), HOME_CLIENT, ALIAS, username, PASSWORD);
 
             assertFalse(browser.isOtpPage());
-            assertEquals(userId, browser.exchange(home.name(), HOME_CLIENT, code).subject());
+            assertEquals(userId, browser.exchange(home.name(), HOME_CLIENT, result.code()).subject());
         }
     }
 
@@ -91,6 +92,7 @@ class HomeRealmSecondFactorIT {
     void theHomeRealmAsksForTheCodeAtTheFirstLoginAndAtLaterLogins() throws Exception {
         try (TempEntryRealm entry = TempEntryRealm.withUserStorage(); TempRealm home = brokeredHome(entry, false);
                 Browser browser = new Browser()) {
+            home.allowOtpCodeReuse();
             String userId = home.addUserWithOtp(username, PASSWORD, SECRET);
 
             browser.loginThroughBroker(home.name(), HOME_CLIENT, ALIAS, username, PASSWORD);
@@ -101,23 +103,29 @@ class HomeRealmSecondFactorIT {
 
             browser.loginThroughBroker(home.name(), HOME_CLIENT, ALIAS, username, PASSWORD);
             assertTrue(browser.isOtpPage());
-            String code = browser.submitOtp(codeAt(System.currentTimeMillis() + PERIOD_MILLIS)).code();
+            String code = browser.submitOtp(codeAt(System.currentTimeMillis())).code();
             assertEquals(userId, browser.exchange(home.name(), HOME_CLIENT, code).subject());
         }
     }
 
     @Test
-    void aPasskeyLoginSkipsTheCodePageAndAPasswordLoginDoesNot() throws Exception {
+    void aPasskeyLoginSkipsTheCodePageAtTheFirstAndLaterLoginsAndAPasswordLoginDoesNot() throws Exception {
         try (TempEntryRealm entry = TempEntryRealm.withUserStorage(); TempRealm home = brokeredHome(entry, true);
                 Browser browser = new Browser()) {
             entry.allowPasskeys();
             browser.addVirtualAuthenticator();
             String userId = registerPasskeyOfUserWithCode(home, browser);
 
-            String code = browser.loginWithPasskeyThroughBroker(home.name(), HOME_CLIENT, ALIAS).code();
+            LoginResult first = browser.loginWithPasskeyThroughBroker(home.name(), HOME_CLIENT, ALIAS);
 
             assertFalse(browser.isOtpPage());
-            assertEquals(userId, browser.exchange(home.name(), HOME_CLIENT, code).subject());
+            assertEquals(userId, browser.exchange(home.name(), HOME_CLIENT, first.code()).subject());
+            browser.clearCookies();
+
+            LoginResult later = browser.loginWithPasskeyThroughBroker(home.name(), HOME_CLIENT, ALIAS);
+
+            assertFalse(browser.isOtpPage());
+            assertEquals(userId, browser.exchange(home.name(), HOME_CLIENT, later.code()).subject());
             browser.clearCookies();
 
             browser.loginThroughBroker(home.name(), HOME_CLIENT, ALIAS, username, PASSWORD);
@@ -208,7 +216,7 @@ class HomeRealmSecondFactorIT {
         while (wrong == right || wrong == next || wrong == previous) {
             wrong++;
         }
-        return String.format("%06d", wrong);
+        return String.format(Locale.ROOT, "%06d", wrong);
     }
 
     private static String codeAt(long millis) {
@@ -219,7 +227,7 @@ class HomeRealmSecondFactorIT {
             int offset = hash[hash.length - 1] & 0xf;
             int binary = ((hash[offset] & 0x7f) << 24) | ((hash[offset + 1] & 0xff) << 16)
                     | ((hash[offset + 2] & 0xff) << 8) | (hash[offset + 3] & 0xff);
-            return String.format("%06d", binary % 1_000_000);
+            return String.format(Locale.ROOT, "%06d", binary % 1_000_000);
         } catch (GeneralSecurityException e) {
             throw new IllegalStateException(e);
         }

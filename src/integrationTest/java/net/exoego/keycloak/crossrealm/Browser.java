@@ -172,10 +172,6 @@ final class Browser implements AutoCloseable {
         return page.locator(OTP_FORM).count() > 0;
     }
 
-    String otpError() {
-        return text(page.locator("#input-error-otp-code, " + MESSAGE_SELECTOR));
-    }
-
     LoginResult submitOtp(String code) {
         page.locator("#otp").fill(code);
         markPage();

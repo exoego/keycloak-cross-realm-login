@@ -89,6 +89,12 @@ abstract class TempRealmBase implements AutoCloseable {
         realm.update(rep);
     }
 
+    final void allowOtpCodeReuse() {
+        RealmRepresentation rep = realm.toRepresentation();
+        rep.setOtpPolicyCodeReusable(true);
+        realm.update(rep);
+    }
+
     final void addPublicClient(String clientId) {
         ClientRepresentation client = new ClientRepresentation();
         client.setClientId(clientId);

@@ -14,7 +14,7 @@ A *home realm* stores users and their credentials. There is usually one for each
 1. The user logs in at the entry realm with a password or a passkey.
 2. The extension checks the credential against the home realms.
 3. The token of the entry realm names the home realm.
-4. The client starts a login at the home realm. The home realm uses the entry realm as an identity provider and shows no page.
+4. The client starts a login at the home realm. The home realm uses the entry realm as an identity provider and shows no login page. It can still ask for its own second factor.
 5. The home realm removes the session of the entry realm.
 
 The login at the entry realm follows the rules of the home realm.
@@ -66,7 +66,7 @@ It links the identity only when the subject names an enabled user of this home r
 Any other login ends on an error page.
 It creates no user and never asks to link an account.
 
-Set "Post login flow" of the identity provider to a flow with only the authenticator "Cross Realm Session Cleanup", set to Required.
+Set "Post login flow" of the identity provider to a flow that starts with the authenticator "Cross Realm Session Cleanup", set to Required.
 It removes the session of the entry realm in each broker login through this identity provider, before the home realm finishes the login.
 It also removes the offline session with the same ID.
 It acts only when the subject names a user of this home realm.
@@ -77,7 +77,7 @@ The session of the entry realm stays in these cases.
 - A user links the identity provider from the account console.
 - The home realm already has a session, so it does not ask the entry realm.
 
-The home realm can still stop the login after the post login flow, for example at a required action or at the consent page.
+The home realm can still stop the login after this authenticator, for example at its second factor, at a required action, or at the consent page.
 The session of the entry realm is already gone then.
 
 Two logins at the same moment in one browser can share the session of the entry realm.
@@ -87,16 +87,19 @@ Keep the SSO session lifetime of the entry realm short as a second line of defen
 
 Both authenticators also read whether the person used a password or a passkey at the entry realm.
 After a password, the home realm resets the password failures of the user when the login ends, as after a direct login with a password.
-After a passkey, nothing resets.
+After a passkey alone, nothing resets.
 A later login skips the first broker login flow, so then only the post login flow resets the failures.
 
 ## Second factor in the home realm
 
 The entry realm checks one credential.
 The home realm asks for its own second factor in the post login flow of the identity provider, with the standard steps of Keycloak.
-The browser flow of the home realm does not run in a login through the entry realm, so a second factor there is not asked.
+The browser flow of the home realm does not continue after the entry realm returns, so a second factor there is not asked.
+The token of the entry realm is issued before the second factor of the home realm.
+It does not show that the second factor passed.
 
 Add a conditional subflow after "Cross Realm Session Cleanup" in the post login flow.
+Put "Condition - user configured" and "OTP Form" inside the subflow.
 
 | Step | Requirement |
 |---|---|
@@ -106,12 +109,18 @@ Add a conditional subflow after "Cross Realm Session Cleanup" in the post login 
 | OTP Form | Required |
 
 A user with an OTP then sees the OTP page of the home realm after the login page of the entry realm.
-A user without one sees no extra page.
+A user without one sees no extra page and is not asked to set one up.
 A wrong code counts as a failure in the home realm.
+It writes the event `IDENTITY_PROVIDER_POST_LOGIN_ERROR` there, not `LOGIN_ERROR`.
 The password failures reset only after the right code.
 
-To skip the second factor after a passkey, add "Condition - credential" to the subflow, set to Required.
+The table covers an OTP only.
+Other second factors, such as a security key or recovery codes, need their own steps, and nothing tests them.
+
+The default browser flow of a new realm skips the second factor after a passkey.
+To do the same here, add "Condition - credential" to the subflow, set to Required.
 Set its credentials to `webauthn-passwordless` and turn "Included" off.
+Without this step, a passkey login is asked for the code too, and the right code resets the password failures.
 
 ## Passkeys
 
