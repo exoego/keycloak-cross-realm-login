@@ -89,6 +89,25 @@ abstract class TempRealmBase implements AutoCloseable {
         realm.update(rep);
     }
 
+    final void useSmtp(String host, String port) {
+        RealmRepresentation rep = realm.toRepresentation();
+        rep.setSmtpServer(Map.of("host", host, "port", port, "from", "noreply@example.com"));
+        realm.update(rep);
+    }
+
+    final void setPasswordResetAllowed(boolean allowed) {
+        RealmRepresentation rep = realm.toRepresentation();
+        rep.setResetPasswordAllowed(allowed);
+        realm.update(rep);
+    }
+
+    final void addResetCredentialsFlow(String alias, String authenticator) {
+        addFlow(alias, authenticator);
+        RealmRepresentation rep = realm.toRepresentation();
+        rep.setResetCredentialsFlow(alias);
+        realm.update(rep);
+    }
+
     final void allowOtpCodeReuse() {
         RealmRepresentation rep = realm.toRepresentation();
         rep.setOtpPolicyCodeReusable(true);
@@ -330,6 +349,10 @@ abstract class TempRealmBase implements AutoCloseable {
 
     final List<EventRepresentation> loginErrors(String userId) {
         return realm.getEvents(List.of("LOGIN_ERROR"), null, userId, null, null, null, null, null);
+    }
+
+    final List<EventRepresentation> events(String type, String userId) {
+        return realm.getEvents(List.of(type), null, userId, null, null, null, null, null);
     }
 
     final void disableUser(String userId) {

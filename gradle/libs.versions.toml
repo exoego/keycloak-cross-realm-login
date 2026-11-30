@@ -6,6 +6,8 @@ jacoco = "0.8.16"
 postgres-image = "18.7"
 # renovate: datasource=docker depName=osixia/openldap
 openldap-image = "2.6.15"
+# renovate: datasource=docker depName=axllent/mailpit
+mailpit-image = "v1.34.0"
 
 [libraries]
 keycloak-parent = { module = "org.keycloak:keycloak-parent", version.ref = "keycloak" }

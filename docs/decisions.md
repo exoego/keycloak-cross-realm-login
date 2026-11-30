@@ -221,3 +221,34 @@ Options not taken.
 - The entry realm finds a live home realm session by a cookie.
   - Good: the client needs no stored name.
   - Bad: the cookies of Keycloak are scoped to the path of one realm. So it needs a custom cookie and an authenticator that reads the session of another realm.
+
+## How a user resets a password from the entry realm
+
+Decided in [#23](https://github.com/exoego/keycloak-cross-realm-login/issues/23).
+
+The entry realm has a reset step that mails every candidate. The step finds the candidates with the same lookup as the password login. For each candidate, it sends the standard reset mail of the home realm. The link is a standard reset action token of the home realm. The home realm then runs its own reset flow. The extension adds no handler for the link.
+
+A home realm sends a mail only when its "Forgot password" is on, the user is enabled, and the user has a verified email. The page always answers with the standard "email sent" message.
+
+Reasons.
+
+- The page does not depend on whether a candidate exists. A caller cannot tell a known identifier from an unknown one by the page.
+- A mail goes only to a verified email address.
+- The password changes in the home realm, by its own reset flow and its own rules. The entry realm stores no credential and still stores none.
+- It needs no new handler. The standard token handler of the home realm checks the link.
+
+Costs.
+
+- One request can send several mails.
+- Anyone who knows an identifier can make those mails arrive. This is the same as the standard reset of each home realm. Nothing limits it yet.
+- The answer takes longer when more mails are sent, so the time can show that a mail went out.
+- After the reset, the user ends in the home realm and not at the client they came from.
+
+Options not taken.
+
+- No reset link on the shared page. Only an administrator of the home realm can reset a password.
+  - Good: no new step and no mail from the entry realm.
+  - Bad: the user cannot reset a password alone. The shared page offers no way out of a forgotten password.
+- A link that asks for the realm first.
+  - Good: one mail at most, and no mail for a realm the user did not name.
+  - Bad: the user must know the realm. This extension assumes that the user does not.

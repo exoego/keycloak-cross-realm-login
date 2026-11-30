@@ -194,6 +194,26 @@ final class Browser implements AutoCloseable {
         return result();
     }
 
+    LoginResult askToResetPassword(String realm, String clientId, String identifier) {
+        open(realm, clientId);
+        waitForEnd(LOGIN_FORM + ", " + STEP_END_SELECTOR);
+        page.locator("a[href*='reset-credentials']").click();
+        page.locator("#username").fill(identifier);
+        markPage();
+        page.locator("#kc-form-buttons").click();
+        waitForEnd(STEP_END_SELECTOR);
+        return result();
+    }
+
+    void resetPasswordWithLink(String link, String newPassword) {
+        page.navigate(link);
+        page.locator("#password-new").fill(newPassword);
+        page.locator("#password-confirm").fill(newPassword);
+        markPage();
+        page.locator("#kc-submit").click();
+        page.waitForFunction("() => window.stale !== true");
+    }
+
     boolean isOtpPage() {
         return page.locator(OTP_FORM).count() > 0;
     }
