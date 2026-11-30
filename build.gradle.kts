@@ -111,6 +111,9 @@ testing {
                     systemProperty("browser.headed", providers.gradleProperty("headed").isPresent)
                     systemProperty("browser.chooser", providers.gradleProperty("chooser").isPresent)
                     systemProperty("provider.jar", tasks.jar.get().archiveFile.get().asFile.absolutePath)
+                    val exampleDir = layout.projectDirectory.dir("docs/example")
+                    inputs.dir(exampleDir)
+                    systemProperty("example.dir", exampleDir.asFile.absolutePath)
                     timeout.set(Duration.ofMinutes(30))
                     val agent = jacocoContainerAgent
                     val coverageDir = layout.buildDirectory.dir("jacoco/keycloak")

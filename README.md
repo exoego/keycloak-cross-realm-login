@@ -28,6 +28,8 @@ The login at the entry realm follows the rules of the home realm.
 
 See [Concepts](docs/concepts.md) for the terms, and [Decisions](docs/decisions.md) for the design choices.
 
+See the [Setup guide](docs/setup.md) to set up the realms. It comes with example realm files.
+
 ## Status
 
 There is no release yet. The [open issues](https://github.com/exoego/keycloak-cross-realm-login/issues) show what is planned.
