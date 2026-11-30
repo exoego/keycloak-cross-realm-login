@@ -109,6 +109,30 @@ class PasswordLoginIT {
     }
 
     @Test
+    void theTokenCarriesTheEmailAndTheVerifiedFlagThatTheHomeRealmStores() throws Exception {
+        String username = "claims-" + UUID.randomUUID();
+        try (TempRealm home = new TempRealm()) {
+            String userId = home.addUser(username, "first@example.org", false, "the-password");
+            home.setName(userId, "Some", "One");
+            IdToken before = logIn(ENTRY, username, "the-password");
+            assertEquals("first@example.org", before.email());
+            assertEquals(false, before.claims().get("email_verified"));
+
+            UserResource user = home.resource().users().get(userId);
+            UserRepresentation changed = user.toRepresentation();
+            changed.setEmail("someone@else.example.org");
+            changed.setEmailVerified(true);
+            user.update(changed);
+            IdToken after = logIn(ENTRY, username, "the-password");
+
+            assertEquals(username, after.preferredUsername());
+            assertEquals("someone@else.example.org", after.email());
+            assertEquals(true, after.claims().get("email_verified"));
+            assertEquals(before.subject(), after.subject());
+        }
+    }
+
+    @Test
     void theEntryRealmListsNoUser() throws Exception {
         loginAtEntry("alice", "alice-password-a");
         RealmResource entry = ADMIN.realm(ENTRY);

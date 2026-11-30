@@ -1,5 +1,7 @@
 # Security policy
 
+The security model and its known limits are in [docs/security.md](docs/security.md).
+
 ## Report a vulnerability
 
 Do not open a public issue for a vulnerability.
