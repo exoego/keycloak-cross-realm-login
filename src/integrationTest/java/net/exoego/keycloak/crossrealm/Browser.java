@@ -109,6 +109,32 @@ final class Browser implements AutoCloseable {
         return result();
     }
 
+    LoginResult visit(String realm, String clientId) {
+        open(realm, clientId, "");
+        waitForEnd(LOGIN_FORM + ", " + STEP_END_SELECTOR);
+        return result();
+    }
+
+    LoginResult askWithoutPage(String realm, String clientId) {
+        return askWithoutPage(realm, clientId, "");
+    }
+
+    LoginResult askWithoutPageThroughBroker(String realm, String clientId, String alias) {
+        return askWithoutPage(realm, clientId, "&kc_idp_hint=" + encode(alias));
+    }
+
+    private LoginResult askWithoutPage(String realm, String clientId, String extraQuery) {
+        open(realm, clientId, extraQuery + "&prompt=none");
+        waitForEnd(LOGIN_FORM + ", " + STEP_END_SELECTOR);
+        return result();
+    }
+
+    void logout(String realm, String idToken) {
+        page.navigate(KeycloakEnvironment.realmUrl(realm) + "/protocol/openid-connect/logout"
+                + "?id_token_hint=" + encode(idToken));
+        page.waitForLoadState(LoadState.LOAD);
+    }
+
     LoginResult loginAgain(String realm, String clientId, String username, String password) {
         return login(realm, clientId, username, password, "&prompt=login");
     }
@@ -376,7 +402,8 @@ final class Browser implements AutoCloseable {
             throw new AssertionError("The token endpoint answered " + response.statusCode() + ": " + response.body());
         }
         Map<String, Object> answer = JSON.readValue(response.body(), new TypeReference<Map<String, Object>>() { });
-        return new Tokens(claimsOf((String) answer.get("id_token")), claimsOf((String) answer.get("access_token")));
+        String rawIdToken = (String) answer.get("id_token");
+        return new Tokens(claimsOf(rawIdToken), claimsOf((String) answer.get("access_token")), rawIdToken);
     }
 
     private static IdToken claimsOf(String jwt) throws IOException {
@@ -416,6 +443,10 @@ final class Browser implements AutoCloseable {
     private LoginResult result() {
         if (page.url().startsWith(REDIRECT_URI)) {
             Object code = page.evaluate("new URL(location.href).searchParams.get('code')");
+            Object redirectError = page.evaluate("new URL(location.href).searchParams.get('error')");
+            if (code == null && redirectError != null) {
+                return new LoginResult(null, false, false, (String) redirectError);
+            }
             if (code == null) {
                 throw new AssertionError("The redirect to the client has no code: " + page.url());
             }
