@@ -8,6 +8,14 @@ final class TempRealm extends TempRealmBase {
         super("tmp-", enabledRealm());
     }
 
+    private TempRealm(String prefix, RealmRepresentation rep) {
+        super(prefix, rep);
+    }
+
+    static TempRealm withPrefix(String prefix) {
+        return new TempRealm(prefix, enabledRealm());
+    }
+
     TempRealm(String id) {
         super("tmp-", enabledRealm(id));
     }

@@ -195,6 +195,49 @@ Keycloak names a passkey by the username.
 A person with the same username in two home realms sees two entries that look the same in the browser.
 A home realm can change that name with its own login theme, in the template `webauthn-register.ftl`.
 
+## Password reset
+
+The standard reset of the entry realm finds nobody, because the entry realm stores no user.
+The step "Cross Realm Reset Email" sends the reset mail of each home realm instead.
+
+1. In the entry realm, copy the flow "reset credentials" and remove all its steps.
+   Add the step "Cross Realm Reset Email" and set it to Required.
+2. Bind this flow as the "Reset credentials flow" of the entry realm.
+3. Turn on "Forgot password" in the realm settings of the entry realm, and in each home realm that wants it.
+4. Set the email server in each home realm.
+
+The user opens "Forgot Password?" on the shared page and enters a username or an email.
+
+- Each home realm with a user of that username or email sends one mail.
+  The mail is the standard reset mail of that home realm.
+  It uses the email server, the email theme, and the realm name of that home realm.
+- The link opens the home realm.
+  The home realm runs its own reset flow, so its own steps apply.
+- The password changes only after the user enters a new one.
+  Until then, the old password works at the entry realm.
+- A link expires after the lifespan that the home realm sets for the reset action.
+  An unused link changes nothing.
+
+A home realm sends a mail only when all of these hold.
+
+- "Forgot password" is on in the home realm.
+- The user is enabled.
+- The user has an email, and the email is verified.
+
+The page always answers with the standard "email sent" message.
+It is the same for an unknown identifier, an unverified email, a disabled user, a failed mail, and several mails.
+An empty username shows the standard error of Keycloak, which reveals nothing.
+The home realm writes the event `SEND_RESET_PASSWORD` for each mail, with the detail `entry_realm`.
+It writes nothing for a user who gets no mail.
+A failed mail writes the error variant and does not stop the mails of the other home realms.
+
+The mails are sent while the request waits.
+The answer takes longer when more mails are sent., so the time can show that a mail went out.
+Nothing limits how often a person can ask, as with the standard reset of each home realm.
+A user with no password gets the mail too, when the home realm allows the reset.
+
+After the reset, the user ends in the home realm and not at the client they came from.
+
 ## Users with no password or passkey
 
 A user with no password or passkey in Keycloak cannot log in at the entry realm.

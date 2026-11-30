@@ -262,6 +262,8 @@ class PasswordLoginIT {
 
         assertTrue(info.getProviders().get("authenticator").getProviders()
                 .containsKey(AUTHENTICATOR_ID));
+        assertTrue(info.getProviders().get("authenticator").getProviders()
+                .containsKey("cross-realm-reset-email"));
         assertTrue(info.getProviders().get("storage").getProviders()
                 .containsKey(STORAGE_ID));
         assertTrue(info.getComponentTypes().get(USER_STORAGE).stream()
