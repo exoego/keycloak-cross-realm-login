@@ -74,3 +74,31 @@ Without it, the tests use the version in `gradle/libs.versions.toml`.
 
 The compiler runs with every warning turned on, and with [Error Prone](https://errorprone.info/).
 A warning fails the build. Fix the cause. When a warning is wrong, use `@SuppressWarnings` with the name of the check, and say why in a comment.
+
+## Release
+
+Only the maintainer releases.
+A release publishes `net.exoego:keycloak-cross-realm-login` to Maven Central.
+
+1. Make sure `main` is green.
+2. Create a GitHub release with a new tag `vX.Y.Z`, for example `v1.2.3`. Create the tag from `main`.
+3. Publish the release.
+
+The workflow `Publish` starts when the release is published.
+It stops when the tag is not of the form `vX.Y.Z`.
+The version is the tag without the `v`.
+The job `Check` runs `./gradlew check`.
+Then the job `Publish` signs the jar and uploads it to the Central Portal.
+The upload is released without a manual step.
+The workflow does not use the build cache.
+
+The job `Publish` runs in the GitHub environment `maven-central`.
+Only tags `v*` can deploy to it.
+The environment holds these secrets.
+
+| Secret | Holds |
+|---|---|
+| `MAVEN_CENTRAL_USERNAME` | The user name of a Central Portal user token |
+| `MAVEN_CENTRAL_PASSWORD` | The password of the same user token |
+| `SIGNING_KEY` | The private GPG key in ASCII armor, from `gpg --export-secret-keys --armor <key id>` |
+| `SIGNING_KEY_PASSWORD` | The passphrase of the GPG key |

@@ -36,6 +36,27 @@ See [Security](docs/security.md) for the security model and its limits.
 
 There is no release yet. The [open issues](https://github.com/exoego/keycloak-cross-realm-login/issues) show what is planned.
 
+## Add the jar to a Keycloak image
+
+A release publishes the jar to Maven Central.
+This Dockerfile downloads it into the `providers` directory and runs `kc.sh build`.
+Replace `<version>` with the version of the release.
+
+```dockerfile
+FROM quay.io/keycloak/keycloak:26.8.2 AS builder
+ADD --chown=keycloak:keycloak --chmod=644 \
+    https://repo1.maven.org/maven2/net/exoego/keycloak-cross-realm-login/<version>/keycloak-cross-realm-login-<version>.jar \
+    /opt/keycloak/providers/
+RUN /opt/keycloak/bin/kc.sh build
+
+FROM quay.io/keycloak/keycloak:26.8.2
+COPY --from=builder /opt/keycloak/ /opt/keycloak/
+ENTRYPOINT ["/opt/keycloak/bin/kc.sh"]
+```
+
+Set the build options of your server, such as `KC_DB`, in the first stage before `kc.sh build`.
+See the [Keycloak container guide](https://www.keycloak.org/server/containers) for more.
+
 ## Home realm in the token
 
 The proxy user has two read-only attributes.

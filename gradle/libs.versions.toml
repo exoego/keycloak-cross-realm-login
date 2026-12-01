@@ -44,3 +44,4 @@ keycloak-provided = [
 
 [plugins]
 errorprone = { id = "net.ltgt.errorprone", version = "5.2.0" }
+maven-publish = { id = "com.vanniktech.maven.publish", version = "0.37.0" }
