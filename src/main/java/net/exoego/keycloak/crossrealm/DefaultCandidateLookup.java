@@ -12,6 +12,7 @@ import java.util.Set;
 
 import jakarta.persistence.EntityManager;
 
+import org.jboss.logging.Logger;
 import org.keycloak.Config;
 import org.keycloak.connections.jpa.JpaConnectionProvider;
 import org.keycloak.models.KeycloakSession;
@@ -22,6 +23,8 @@ import org.keycloak.models.utils.KeycloakModelUtils;
 import org.keycloak.services.validation.Validation;
 
 final class DefaultCandidateLookup implements CandidateLookup {
+
+    private static final Logger LOG = Logger.getLogger(DefaultCandidateLookup.class);
 
     private static final String BY_USERNAME = "select u.realmId, u.id, u.username from UserEntity u, RealmEntity r"
             + " where u.realmId = r.id and u.username = :identifier and u.serviceAccountClientLink is null";
@@ -58,13 +61,20 @@ final class DefaultCandidateLookup implements CandidateLookup {
 
         Set<String> realmIds = new HashSet<>(byUsername.keySet());
         realmIds.addAll(byEmail.keySet());
-        List<Candidate> candidates = new ArrayList<>();
+        Map<String, String> matches = new HashMap<>();
         for (String realmId : realmIds) {
             String userId = match(value, byEmail.get(realmId), byUsername.get(realmId));
             if (userId != null) {
-                addCandidate(candidates, realmId, userId, value);
+                matches.put(realmId, userId);
             }
         }
+        if (matches.size() > settings.maxCandidates()) {
+            LOG.warnf("A login identifier has %d candidates. The limit is %d, set by max-candidates. The login fails.",
+                    matches.size(), settings.maxCandidates());
+            return List.of();
+        }
+        List<Candidate> candidates = new ArrayList<>();
+        matches.forEach((realmId, userId) -> addCandidate(candidates, realmId, userId, value));
         candidates.sort(Comparator.comparing(candidate -> candidate.realm().getName()));
         return List.copyOf(candidates);
     }

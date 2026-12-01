@@ -19,8 +19,9 @@ public class DefaultCandidateLookupFactory implements CandidateLookupFactory {
     public static final String ID = "default";
 
     static final String EXCLUDED_REALM_IDS = "excluded-realm-ids";
+    static final String MAX_CANDIDATES = "max-candidates";
 
-    private Settings settings = Settings.of(null);
+    private Settings settings = Settings.of(null, null);
 
     public DefaultCandidateLookupFactory() {
     }
@@ -32,7 +33,7 @@ public class DefaultCandidateLookupFactory implements CandidateLookupFactory {
 
     @Override
     public void init(Config.Scope config) {
-        settings = Settings.of(config.get(EXCLUDED_REALM_IDS));
+        settings = Settings.of(config.get(EXCLUDED_REALM_IDS), config.get(MAX_CANDIDATES));
     }
 
     @Override
@@ -83,6 +84,13 @@ public class DefaultCandidateLookupFactory implements CandidateLookupFactory {
                 .type(ProviderConfigProperty.STRING_TYPE)
                 .label("Excluded realm IDs")
                 .helpText("IDs of realms that are never searched, separated by commas.")
+                .add()
+                .property()
+                .name(MAX_CANDIDATES)
+                .type(ProviderConfigProperty.STRING_TYPE)
+                .label("Maximum candidates")
+                .helpText("The most candidates that one identifier can have. A login with more candidates fails. The default is 10.")
+                .defaultValue(Settings.DEFAULT_MAX_CANDIDATES)
                 .add()
                 .build();
     }

@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.ServiceLoader;
 
 import org.junit.jupiter.api.Test;
+import org.keycloak.Config;
 import org.keycloak.models.KeycloakSessionFactory;
 import org.keycloak.models.utils.PostMigrationEvent;
 import org.keycloak.provider.ProviderConfigProperty;
@@ -14,6 +15,7 @@ import org.keycloak.provider.Spi;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DefaultCandidateLookupFactoryTest {
@@ -27,8 +29,30 @@ class DefaultCandidateLookupFactoryTest {
     void declaresTheSetting() {
         List<ProviderConfigProperty> properties = new DefaultCandidateLookupFactory().getConfigMetadata();
 
-        assertEquals(1, properties.size());
+        assertEquals(2, properties.size());
         assertEquals("excluded-realm-ids", properties.get(0).getName());
+        assertEquals("max-candidates", properties.get(1).getName());
+        assertEquals(10, properties.get(1).getDefaultValue());
+    }
+
+    @Test
+    void stopsTheStartForABadMaximumOfCandidates() {
+        IllegalArgumentException failure = assertThrows(IllegalArgumentException.class,
+                () -> new DefaultCandidateLookupFactory().init(scope("max-candidates", "0")));
+
+        assertTrue(failure.getMessage().contains("max-candidates"), failure.getMessage());
+    }
+
+    @Test
+    void startsWithAGoodMaximumOfCandidates() {
+        assertDoesNotThrow(() -> new DefaultCandidateLookupFactory().init(scope("max-candidates", "3")));
+    }
+
+    private static Config.Scope scope(String key, String value) {
+        return (Config.Scope) Proxy.newProxyInstance(Config.Scope.class.getClassLoader(),
+                new Class<?>[] {Config.Scope.class},
+                (proxy, method, args) -> method.getName().equals("get") && args.length == 1 && key.equals(args[0])
+                        ? value : null);
     }
 
     @Test
