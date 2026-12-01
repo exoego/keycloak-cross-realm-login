@@ -304,7 +304,7 @@ The commands `import`, `export`, and `bootstrap-admin` of `kc.sh` start Keycloak
 A realm that is created later with that ID is excluded from then on.
 The warning of the earlier start stays in the log, and the next start with the realm present has none.
 
-The lookup reads the Keycloak database. A user of a user federation is found only when Keycloak imported it, and this is not tested.
+The lookup reads the Keycloak database. A user of a user federation, for example LDAP, is a candidate once Keycloak imported it. See [Users of a user federation](docs/security.md#users-of-a-user-federation) for the limits.
 
 ## Supported versions
 

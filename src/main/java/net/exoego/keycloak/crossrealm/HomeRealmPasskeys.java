@@ -99,7 +99,7 @@ final class HomeRealmPasskeys {
                 boolean verifyUser = entryRequiresVerification || requiresVerification(policy);
                 valid = isValid(candidate, request, server, verifyUser);
             }
-            return new HomeAttempt(candidate, valid, candidate.user().isEnabled(), lockout);
+            return new HomeAttempt(candidate, valid, candidate.user().isEnabled(), lockout, true);
         });
     }
 

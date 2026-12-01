@@ -43,7 +43,12 @@ class HomeAttemptTest {
         assertFalse(attempt(false, true, "user_disabled").countsAsFailure());
     }
 
+    @Test
+    void anUnavailableStorageCountsAsNoFailure() {
+        assertFalse(new HomeAttempt(null, false, true, null, false).countsAsFailure());
+    }
+
     private static HomeAttempt attempt(boolean passwordValid, boolean enabled, String lockoutError) {
-        return new HomeAttempt(null, passwordValid, enabled, lockoutError);
+        return new HomeAttempt(null, passwordValid, enabled, lockoutError, true);
     }
 }

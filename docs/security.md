@@ -195,8 +195,8 @@ The lookup reads the database. It does not ask the realm providers of Keycloak.
   A realm that is deleted and created again while the server runs gets a new ID, unless it is created with the same ID.
   Then its entry matches no realm and the realm is searched.
   No warning is logged until the next start.
-- A user of a user federation is found only when Keycloak imported it.
-  [#41](https://github.com/exoego/keycloak-cross-realm-login/issues/41) is the work to check this.
+- A user of a user federation is a candidate once Keycloak imported it.
+  See [Users of a user federation](#users-of-a-user-federation) for the limits.
 - A service account is never a candidate.
   A user is a candidate by username, or by a verified email in a realm that allows login with email.
   Two users with one email address in one realm do not match by email.
@@ -208,6 +208,43 @@ Keycloak checks it with the credential manager of the candidate.
 For a user that Keycloak imported from a user federation, this passes the password to the federation of the home realm, for example an LDAP server.
 So the federation of each home realm with a candidate receives the typed password, also when it belongs to a user of another home realm.
 A locked-out candidate gets a dummy hash and no federation sees the password.
+
+## Users of a user federation
+
+A user that Keycloak imported from a user federation, for example LDAP, is a candidate like a local user.
+The lookup reads the database row, then loads the user and checks the username, the email, and the verified flag again with the loaded user.
+A federation can change these values when Keycloak loads the user.
+These are the limits.
+
+1. Only an imported user is found.
+   A user that is in the directory but not in Keycloak yet is not found.
+   Turn on the periodic sync in the federation of each home realm.
+   A federation with "Import Users" off is not supported.
+2. A federation that does not answer delays a user of another realm that shares the identifier.
+   Keycloak asks the federation when it loads the candidate and again when it checks the password.
+   Each call waits for the read timeout.
+   The login of the local user still works, because the extension goes on without the candidate of a federation that does not answer.
+   The user of that federation cannot log in until it answers again.
+   In the tests, with a read timeout of 2 seconds, the login of the local user took about 6.4 seconds, against about 2.7 seconds when the directory answers.
+   A stopped directory that refuses connections adds no visible delay.
+   Set a short connection timeout and a short read timeout in the federation.
+3. The typed password goes to the federation of each home realm with a candidate.
+   A failed check can count in the lockout of the directory itself, for example Active Directory, and Keycloak does not control that.
+   Do not use the same identifier in a realm with a directory and in another realm.
+4. The brute force protector of Keycloak holds a lock on each user it checks until the request ends.
+   A slow federation of a later candidate keeps the earlier candidates locked, and their direct logins wait.
+   Short timeouts bound the wait.
+5. Two home realms can keep the LDAP bind password as a vault reference, and one identifier can be in both realms.
+   Then the second realm gets the secret of the first, and its login fails.
+   Keep the bind password out of the vault in home realms until [#91](https://github.com/exoego/keycloak-cross-realm-login/issues/91) is done.
+   This limit was found by reading the code and is not tested.
+
+A check that fails because the federation does not answer does not count as a failed login.
+So a user of the directory does not reach the brute force limit while the directory is down.
+Keycloak logs a warning with the name of the realm.
+
+Keycloak caches a loaded user by the cache policy of the federation.
+The second check sees a change in the directory only after the cached user expires.
 
 ## Lockout across realms
 

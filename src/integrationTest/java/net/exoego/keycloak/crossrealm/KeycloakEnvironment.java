@@ -1,12 +1,16 @@
 package net.exoego.keycloak.crossrealm;
 
 import java.io.File;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.ServerSocket;
 import java.util.List;
 
 import dasniko.testcontainers.keycloak.KeycloakContainer;
 import org.keycloak.admin.client.Keycloak;
 import org.keycloak.admin.client.KeycloakBuilder;
 import org.keycloak.admin.client.spi.ResteasyClientClassicProvider;
+import org.testcontainers.Testcontainers;
 import org.testcontainers.containers.Network;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
@@ -20,6 +24,10 @@ final class KeycloakEnvironment {
     static final String INTERNAL_URL = "http://localhost:8080";
     static final String KEYCLOAK_VERSION = System.getProperty("keycloak.version");
 
+    static final int LDAP_PORT = freePort();
+    static final int LDAP_DOWN_PORT = freePort();
+    static final int LDAP_HANGING_PORT = freePort();
+
     static final Network NETWORK = Network.newNetwork();
 
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(System.getProperty("postgres.image"))
@@ -31,6 +39,7 @@ final class KeycloakEnvironment {
 
     static final KeycloakContainer KEYCLOAK = Coverage.measure(Coverage.keycloak(System.getProperty("keycloak.image")))
             .withNetwork(NETWORK)
+            .withAccessToHost(true)
             .withProviderLibsFrom(List.of(PROVIDER_JAR))
             .withRealmImportFiles("/entry-realm.json", "/home-a-realm.json", "/home-b-realm.json",
                     "/home-no-email-login-realm.json",
@@ -47,6 +56,7 @@ final class KeycloakEnvironment {
     static final Keycloak ADMIN;
 
     static {
+        Testcontainers.exposeHostPorts(LDAP_PORT, LDAP_DOWN_PORT, LDAP_HANGING_PORT);
         POSTGRES.start();
         KEYCLOAK.start();
         ADMIN = KeycloakBuilder.builder()
@@ -65,6 +75,14 @@ final class KeycloakEnvironment {
     }
 
     private KeycloakEnvironment() {
+    }
+
+    private static int freePort() {
+        try (ServerSocket socket = new ServerSocket(0)) {
+            return socket.getLocalPort();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     static String realmUrl(String realm) {

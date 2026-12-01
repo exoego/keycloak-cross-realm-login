@@ -125,6 +125,7 @@ testing {
                 implementation(platform(libs.keycloak.parent))
                 implementation(libs.jackson.databind)
                 implementation(libs.playwright)
+                implementation(libs.unboundid.ldapsdk)
                 implementation(libs.jacoco.core)
                 runtimeOnly(libs.slf4j.simple)
             }

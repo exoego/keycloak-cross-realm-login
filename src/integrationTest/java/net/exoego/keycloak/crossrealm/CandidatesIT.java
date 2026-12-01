@@ -121,6 +121,18 @@ class CandidatesIT {
     }
 
     @Test
+    void aUsernameThatLooksLikeAnEmailLogsInInARealmWithoutLoginByEmail() throws Exception {
+        String suffix = UUID.randomUUID().toString();
+        String name = "carol-" + suffix + "@tenant.example";
+        try (TempRealm home = new TempRealm()) {
+            home.forbidLoginWithEmail();
+            home.addUser(name, "other-" + suffix + "@tenant.example", true, "the-password");
+
+            assertEquals(name, logIn(ENTRY, name, "the-password").preferredUsername());
+        }
+    }
+
+    @Test
     void theEmailOfAServiceAccountHidesAUsernameThatLooksLikeIt() throws Exception {
         String suffix = UUID.randomUUID().toString();
         String lookAlike = "ops-" + suffix + "@example.com";

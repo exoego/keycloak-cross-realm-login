@@ -12,7 +12,9 @@ import org.keycloak.admin.client.CreatedResponseUtil;
 import org.keycloak.admin.client.resource.RealmResource;
 import org.keycloak.representations.idm.AuthenticationExecutionInfoRepresentation;
 import org.keycloak.representations.idm.AuthenticationFlowRepresentation;
+import org.keycloak.common.util.MultivaluedHashMap;
 import org.keycloak.representations.idm.ClientRepresentation;
+import org.keycloak.representations.idm.ComponentRepresentation;
 import org.keycloak.representations.idm.CredentialRepresentation;
 import org.keycloak.representations.idm.EventRepresentation;
 import org.keycloak.representations.idm.FederatedIdentityRepresentation;
@@ -420,6 +422,59 @@ abstract class TempRealmBase implements AutoCloseable {
         try (Response response = realm.partialImport(imported)) {
             assertEquals(200, response.getStatus(), response.readEntity(String.class));
         }
+    }
+
+    final String addLdapFederation(LdapDirectory.Users users) {
+        MultivaluedHashMap<String, String> config = new MultivaluedHashMap<>();
+        config.putSingle("vendor", "other");
+        config.putSingle("connectionUrl", users.url());
+        config.putSingle("connectionTimeout", "2000");
+        config.putSingle("readTimeout", "2000");
+        config.putSingle("authType", "simple");
+        config.putSingle("bindDn", LdapDirectory.ADMIN_DN);
+        config.putSingle("bindCredential", LdapDirectory.ADMIN_PASSWORD);
+        config.putSingle("usersDn", users.dn());
+        config.putSingle("usernameLDAPAttribute", "uid");
+        config.putSingle("rdnLDAPAttribute", "uid");
+        config.putSingle("uuidLDAPAttribute", "entryUUID");
+        config.putSingle("userObjectClasses", "inetOrgPerson");
+        config.putSingle("editMode", "READ_ONLY");
+        config.putSingle("importEnabled", "true");
+        config.putSingle("trustEmail", "true");
+        config.putSingle("searchScope", "1");
+        config.putSingle("cachePolicy", "NO_CACHE");
+        ComponentRepresentation component = new ComponentRepresentation();
+        component.setName("ldap");
+        component.setProviderId("ldap");
+        component.setProviderType("org.keycloak.storage.UserStorageProvider");
+        component.setParentId(id());
+        component.setConfig(config);
+        try (Response response = realm.components().add(component)) {
+            assertEquals(201, response.getStatus(), response.readEntity(String.class));
+            return CreatedResponseUtil.getCreatedId(response);
+        }
+    }
+
+    final void mapEmailVerifiedFromLdap(String ldapComponentId, String ldapAttribute) {
+        MultivaluedHashMap<String, String> config = new MultivaluedHashMap<>();
+        config.putSingle("user.model.attribute", "emailVerified");
+        config.putSingle("ldap.attribute", ldapAttribute);
+        config.putSingle("read.only", "true");
+        config.putSingle("always.read.value.from.ldap", "true");
+        config.putSingle("is.mandatory.in.ldap", "false");
+        ComponentRepresentation mapper = new ComponentRepresentation();
+        mapper.setName("email verified");
+        mapper.setProviderId("user-attribute-ldap-mapper");
+        mapper.setProviderType("org.keycloak.storage.ldap.mappers.LDAPStorageMapper");
+        mapper.setParentId(ldapComponentId);
+        mapper.setConfig(config);
+        try (Response response = realm.components().add(mapper)) {
+            assertEquals(201, response.getStatus(), response.readEntity(String.class));
+        }
+    }
+
+    final void importLdapUsers(String ldapComponentId) {
+        realm.userStorage().syncUsers(ldapComponentId, "triggerFullSync");
     }
 
     final String addUser(String username, String password, boolean enabled) {
