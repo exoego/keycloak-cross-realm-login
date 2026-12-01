@@ -11,6 +11,8 @@ final class PasskeyChooser {
             on run argv
               set userName to item 1 of argv
               set wanted to (item 2 of argv) as integer
+              set fullName to ""
+              if (count of argv) > 2 then set fullName to item 3 of argv
               tell application "System Events" to tell process "Google Chrome for Testing"
                 repeat 30 times
                   repeat with n from 1 to count of windows
@@ -25,8 +27,16 @@ final class PasskeyChooser {
                               if (name of button k of g) starts with userName then set end of found to k
                             end repeat
                             if (count of found) >= 2 then
-                              perform action "AXPress" of (button (item (wanted + 1) of found) of g)
-                              return
+                              if fullName is "" then
+                                perform action "AXPress" of (button (item (wanted + 1) of found) of g)
+                                return
+                              end if
+                              repeat with j from 1 to count of found
+                                if (name of button (item j of found) of g) starts with fullName then
+                                  perform action "AXPress" of (button (item j of found) of g)
+                                  return
+                                end if
+                              end repeat
                             end if
                           end if
                         end try
@@ -72,6 +82,7 @@ final class PasskeyChooser {
 
             user = sys.argv[1]
             wanted = int(sys.argv[2])
+            full = sys.argv[3] if len(sys.argv) > 3 else ""
 
             def walk(node, found):
                 try:
@@ -95,9 +106,15 @@ final class PasskeyChooser {
                         walk(app, seen)
                 rows = [n for role, name, n in seen if role in ("push button", "button") and name and name.startswith(user)]
                 if len(rows) >= 2:
-                    if wanted >= len(rows):
-                        sys.exit("The passkey chooser has " + str(len(rows)) + " rows, not " + str(wanted + 1))
-                    Atspi.Action.do_action(rows[wanted], 0)
+                    if full:
+                        named = [r for r in rows if r.get_name().startswith(full)]
+                        if not named:
+                            sys.exit("The passkey chooser has no row named " + full)
+                        Atspi.Action.do_action(named[0], 0)
+                    else:
+                        if wanted >= len(rows):
+                            sys.exit("The passkey chooser has " + str(len(rows)) + " rows, not " + str(wanted + 1))
+                        Atspi.Action.do_action(rows[wanted], 0)
                     pressed = True
                     time.sleep(1)
                     continue
@@ -114,11 +131,19 @@ final class PasskeyChooser {
     }
 
     static void pick(String username, int index) {
+        pick(username, index, "");
+    }
+
+    static void pickNamed(String username, String fullName) {
+        pick(username, 0, fullName);
+    }
+
+    private static void pick(String username, int index, String fullName) {
         String os = System.getProperty("os.name").toLowerCase(Locale.ROOT);
         if (os.contains("mac")) {
-            run(List.of("osascript", "-", username, Integer.toString(index)), MAC_SCRIPT);
+            run(List.of("osascript", "-", username, Integer.toString(index), fullName), MAC_SCRIPT);
         } else if (os.contains("linux")) {
-            run(List.of("python3", "-", username, Integer.toString(index)), LINUX_SCRIPT);
+            run(List.of("python3", "-", username, Integer.toString(index), fullName), LINUX_SCRIPT);
         } else {
             throw new IllegalStateException("The passkey chooser is supported on macOS and Linux only, not on " + os);
         }
