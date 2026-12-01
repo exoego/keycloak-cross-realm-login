@@ -38,9 +38,9 @@ What this gives up.
 
 Decided in [#40](https://github.com/exoego/keycloak-cross-realm-login/issues/40).
 
-Keycloak logs one warning for each entry of `excluded-realm-ids` that is the ID of no realm. It checks once at startup, after the realm import. The server starts as usual and the lookup ignores the entry.
+Keycloak logs one warning for each entry of `excluded-realm-ids` that is the ID of no realm. It checks once at startup, after the realm import. The server starts as usual and the lookup ignores the entry. When the check itself fails, Keycloak logs that as a warning and still starts.
 
-The warning names the entry and says that the setting takes realm IDs and not names. It prints no realm ID and no realm name.
+The warning names the entry and says that the setting takes realm IDs and not names. Apart from the entry, it prints no realm ID and no realm name. A character of the entry that cannot be seen is printed as its code point, such as `<U+200B>`.
 
 Reasons.
 
@@ -58,6 +58,8 @@ Other choices.
 What this gives up.
 
 - A realm that is created later with that ID is not known at the check. It gets the warning until the next start with the realm present.
+- A realm that is deleted and created again while the server runs gets a new ID, unless it is created with the same ID. Then its entry matches no realm and the realm is searched. No warning is logged until the next start.
+- The commands `import`, `export`, and `bootstrap-admin` of `kc.sh` start Keycloak too. They log the warning for an entry whose realm does not exist yet.
 
 ## Which databases are supported
 

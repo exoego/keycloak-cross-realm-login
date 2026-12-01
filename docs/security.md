@@ -191,6 +191,10 @@ The lookup reads the database. It does not ask the realm providers of Keycloak.
   So a typo, or a realm name in place of an ID, keeps the realm in the search.
   Keycloak logs one warning for each such entry at startup, after the realm import.
   The server still starts, so read the log.
+  The check runs only at startup.
+  A realm that is deleted and created again while the server runs gets a new ID, unless it is created with the same ID.
+  Then its entry matches no realm and the realm is searched.
+  No warning is logged until the next start.
 - A user of a user federation is found only when Keycloak imported it.
   [#41](https://github.com/exoego/keycloak-cross-realm-login/issues/41) is the work to check this.
 - A service account is never a candidate.

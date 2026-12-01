@@ -297,8 +297,10 @@ The setting takes IDs and not names, because the ID stays when a realm is rename
 An entry that is the ID of no realm is ignored.
 Keycloak logs one warning for it at startup, after the realm import.
 The warning names the entry and prints no realm ID.
+A character of the entry that cannot be seen is printed as its code point, such as `<U+200B>`.
 The server starts as usual.
 The check runs only at startup.
+The commands `import`, `export`, and `bootstrap-admin` of `kc.sh` start Keycloak too, so they log the same warning.
 A realm that is created later with that ID is excluded from then on.
 The warning of the earlier start stays in the log, and the next start with the realm present has none.
 

@@ -41,27 +41,28 @@ class KeycloakStartsIT {
 
     @Test
     void warnsOnceForEachExcludedEntryThatMatchesNoRealm() {
-        List<String> warnings = KEYCLOAK.getLogs().lines()
-                .filter(line -> line.contains(" WARN ") && line.contains("excluded-realm-ids"))
-                .toList();
+        List<String> warnings = excludedRealmWarnings();
 
         assertEquals(2, warnings.size(), warnings.toString());
         assertTrue(warnings.stream().anyMatch(line -> line.contains("\"home-a\"")), warnings.toString());
-        assertTrue(warnings.stream().anyMatch(line -> line.contains("\"no-such-realm-id\"")), warnings.toString());
+        assertTrue(warnings.stream().anyMatch(line -> line.contains("\"" + KeycloakEnvironment.UNKNOWN_EXCLUDED_ENTRY + "\"")),
+                warnings.toString());
     }
 
     @Test
     void doesNotWarnAboutAnExcludedRealmThatTheImportCreated() {
-        assertFalse(KEYCLOAK.getLogs().contains("\"" + KeycloakEnvironment.EXCLUDED_REALM_ID + "\" of excluded-realm-ids"));
+        List<String> warnings = excludedRealmWarnings();
+
+        assertEquals(2, warnings.size(), warnings.toString());
+        assertFalse(warnings.stream().anyMatch(line -> line.contains("\"" + KeycloakEnvironment.EXCLUDED_REALM_ID + "\"")),
+                warnings.toString());
     }
 
     @Test
     void doesNotPrintOtherRealmIdsInTheWarning() {
         String homeAId = ADMIN.realm("home-a").toRepresentation().getId();
 
-        List<String> warnings = KEYCLOAK.getLogs().lines()
-                .filter(line -> line.contains(" WARN ") && line.contains("excluded-realm-ids"))
-                .toList();
+        List<String> warnings = excludedRealmWarnings();
 
         assertEquals(2, warnings.size(), warnings.toString());
         assertFalse(warnings.stream().anyMatch(line -> line.contains(homeAId)), warnings.toString());
@@ -71,5 +72,11 @@ class KeycloakStartsIT {
     void runsTheRequestedVersion() {
         String running = ADMIN.serverInfo().getInfo().getSystemInfo().getVersion();
         assertEquals(KeycloakEnvironment.KEYCLOAK_VERSION, running);
+    }
+
+    private static List<String> excludedRealmWarnings() {
+        return KEYCLOAK.getLogs().lines()
+                .filter(line -> line.contains(" WARN ") && line.contains("excluded-realm-ids"))
+                .toList();
     }
 }
