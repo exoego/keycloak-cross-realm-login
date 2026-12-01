@@ -30,6 +30,7 @@ See [Concepts](docs/concepts.md) for the terms, and [Decisions](docs/decisions.m
 
 See the [Setup guide](docs/setup.md) to set up the realms. It comes with example realm files.
 
+The extension is made for a server where one operator manages every realm and its users.
 See [Security](docs/security.md) for the security model and its limits.
 
 ## Status

@@ -49,6 +49,10 @@ It skips `master`, the entry realm, and the realms in the server setting `exclud
 So every other realm on the server is a home realm.
 See "Which realms the entry realm searches" in [Decisions](decisions.md#which-realms-the-entry-realm-searches).
 
+The operator of the server manages every realm and the users of every realm.
+Give nobody else the right to manage users in a home realm.
+Someone with that right can guess the passwords of users in other realms. See [Security](security.md#who-this-is-for).
+
 A home realm can have a user federation, for example LDAP.
 Set it up like this.
 
