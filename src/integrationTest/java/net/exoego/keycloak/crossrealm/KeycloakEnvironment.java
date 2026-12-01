@@ -28,6 +28,8 @@ final class KeycloakEnvironment {
     static final int LDAP_DOWN_PORT = freePort();
     static final int LDAP_HANGING_PORT = freePort();
 
+    static final LdapDirectory LDAP = new LdapDirectory(LDAP_PORT);
+
     static final Network NETWORK = Network.newNetwork();
 
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(System.getProperty("postgres.image"))
