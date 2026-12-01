@@ -1,0 +1,8 @@
+{
+  "themes": [
+    {
+      "name": "cross-realm-passkey",
+      "types": ["login"]
+    }
+  ]
+}

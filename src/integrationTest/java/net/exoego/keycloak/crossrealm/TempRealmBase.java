@@ -63,6 +63,12 @@ abstract class TempRealmBase implements AutoCloseable {
         realm.update(rep);
     }
 
+    final void setLoginTheme(String theme) {
+        RealmRepresentation rep = realm.toRepresentation();
+        rep.setLoginTheme(theme);
+        realm.update(rep);
+    }
+
     final void setFrontendUrl(String url) {
         RealmRepresentation rep = realm.toRepresentation();
         Map<String, String> attributes = new HashMap<>(rep.getAttributesOrEmpty());

@@ -366,3 +366,28 @@ Other choices.
 What this gives up.
 
 - The identity provider must be of type OpenID Connect and must send an ID token. Another type cannot log in.
+
+## How a passkey is named
+
+Decided in [#67](https://github.com/exoego/keycloak-cross-realm-login/issues/67).
+
+The extension ships the login theme `cross-realm-passkey`. A home realm uses it, or extends it. The theme has a copy of the template `webauthn-register.ftl` of the theme `keycloak.v2`. It passes `<username> @ <realm label>` as the username to the script of Keycloak. The label is the display name of the realm, or the realm name when the display name is empty. The chooser page of the entry realm uses the same rule.
+
+Reasons.
+
+- The name is set only when the passkey is registered, and the page of the home realm does it.
+- The entry realm cannot change the name at login.
+- Keycloak has no setting and no hook for the name.
+- The copy changes one line, so a later update of the copy is easy.
+
+Other choices.
+
+- Letting each home realm override the template itself was not chosen. Every home realm would keep its own copy.
+- An own registration step was not chosen. It must copy a large method of Keycloak.
+- `PublicKeyCredential.signalCurrentUserDetails()` was not chosen. Only some browsers support it.
+
+What this gives up.
+
+- The extension keeps a copy of a Keycloak template up to date.
+- Passkeys that exist keep their name.
+- A theme that does not extend `keycloak.v2` has to copy the line itself.

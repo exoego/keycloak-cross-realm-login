@@ -187,12 +187,20 @@ final class Browser implements AutoCloseable {
     }
 
     LoginResult loginWithPasskeyChooser(String realm, String clientId, String username, int index) {
+        return loginWithPasskeyChooser(realm, clientId, () -> PasskeyChooser.pick(username, index));
+    }
+
+    LoginResult loginWithPasskeyChooser(String realm, String clientId, String username, String passkeyName) {
+        return loginWithPasskeyChooser(realm, clientId, () -> PasskeyChooser.pickNamed(username, passkeyName));
+    }
+
+    private LoginResult loginWithPasskeyChooser(String realm, String clientId, Runnable pick) {
         open(realm, clientId);
         waitForEnd(LOGIN_FORM + ", " + STEP_END_SELECTOR);
         page.waitForLoadState(LoadState.DOMCONTENTLOADED);
         markPage();
         page.locator(PASSKEY_BUTTON).click();
-        PasskeyChooser.pick(username, index);
+        pick.run();
         waitForEnd(STEP_END_SELECTOR);
         return result();
     }

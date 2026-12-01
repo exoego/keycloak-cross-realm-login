@@ -248,6 +248,12 @@ Without it, the login works, but the entry session stays until it expires.
 A later request at the entry realm then logs the same person in with no page.
 A second factor of the home realm also belongs in this flow. See "Second factor in the home realm" in the [README](../README.md#second-factor-in-the-home-realm).
 
+### Login theme
+
+Set "Login theme" to `cross-realm-passkey` in the realm settings.
+The example does this.
+A passkey is then named `<username> @ <realm label>`, so a person sees which home realm a passkey belongs to. See "Passkeys" in the [README](../README.md#passkeys).
+
 ### Brute force detection
 
 Turn on "Brute force detection" in the realm settings, with a temporary lockout.

@@ -1,6 +1,7 @@
 {
   "realm": "example-clinic-a",
   "displayName": "Clinic A",
+  "loginTheme": "cross-realm-passkey",
   "enabled": true,
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,

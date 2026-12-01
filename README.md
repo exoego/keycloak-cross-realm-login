@@ -224,7 +224,20 @@ It writes an event in the home realm.
 
 Keycloak names a passkey by the username.
 A person with the same username in two home realms sees two entries that look the same in the browser.
-A home realm can change that name with its own login theme, in the template `webauthn-register.ftl`.
+
+The extension ships the login theme `cross-realm-passkey`.
+It names a passkey `<username> @ <realm label>`, for example `taro @ Clinic A`.
+The label is the display name of the home realm, or the realm name when the display name is empty.
+The realm chooser page shows the same label.
+
+To turn it on, set "Login theme" to `cross-realm-passkey` in the realm settings of the home realm.
+A home realm with its own login theme sets `parent=cross-realm-passkey` in the `theme.properties` of that theme.
+The theme extends `keycloak.v2`, so the own theme gets the pages of `keycloak.v2` through it.
+A theme built on the classic `keycloak` theme cannot use it, because a theme has one parent.
+Such a theme copies the line of `webauthn-register.ftl` that sets `username`.
+
+The name is set when the passkey is registered.
+It changes only passkeys registered from then on.
 
 ## Password reset
 
