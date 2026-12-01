@@ -322,3 +322,25 @@ Other choices.
 What this gives up.
 
 - A realm with a colon in its ID can exist only in a database that an old Keycloak filled, before version 11. Its users cannot log in at the entry realm.
+
+## Who manages the realms
+
+Decided in [#63](https://github.com/exoego/keycloak-cross-realm-login/issues/63).
+
+The extension assumes that the operator of the whole Keycloak server manages every realm and the users of every realm. A home realm has no administrator of its own who is outside that operator. The extension has no defence against an administrator of one realm who attacks the users of another realm.
+
+Reasons.
+
+- A failed login counts a failure only when no candidate matched, because two different people can share an identifier. Someone who manages the users of one realm can use this to guess the password of a user in another realm. They make a user with the same identifier, set its password to each guess, and log in at the entry realm. A wrong guess matches only their user, so the other realm counts no failure and gets no event. A right guess shows the realm chooser.
+- With one operator for all realms, nobody outside the operator can make such a user.
+- Each defence in the code costs normal users something. See the other choices.
+
+Other choices.
+
+- Letting a new password not shield was not chosen. When the password of the matched candidate was set recently, the other candidates would count a failure. A person who changes a password in one realm would then add failures to their own accounts in other realms.
+- Writing only an event for the other candidates was not chosen. It stops nothing, and a person with accounts in several realms would leave such an event at every login.
+- Counting a failure for every candidate with a wrong password was not chosen. One person with one email and different passwords in several realms is common.
+
+What this gives up.
+
+- A server where each realm has its own administrators cannot use the extension safely. The right to manage users in one realm is enough for the attack. It works with a username, and with an email that the administrator marks as verified.

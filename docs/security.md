@@ -7,8 +7,11 @@ The terms are in [Concepts](concepts.md). The design choices are in [Decisions](
 ## Who this is for
 
 The extension runs inside Keycloak and reads the users of all home realms from the database of Keycloak.
-It fits a server where one operator runs all realms and trusts the administrators of the realms.
-The sections below say what an administrator of each kind of realm can do.
+It is made for a server where one operator manages every realm and the users of every realm.
+A home realm has no administrator of its own who is outside that operator.
+The extension has no defence against an administrator of one realm who attacks the users of another realm.
+See "Who manages the realms" in [Decisions](decisions.md#who-manages-the-realms).
+The sections below say what an administrator of each kind of realm can do, so the operator knows what a delegated right would give away.
 
 The entry realm stores no user and no credential. A test checks that nothing about the user is stored in it.
 
@@ -258,9 +261,9 @@ See "How much one failed login can do across realms" in [Decisions](decisions.md
 - A locked-out candidate is not checked and counts no failure. The page is the same as for a wrong password.
   Keycloak also locks a user for 60 seconds after two counted failures less than one second apart, with its default "quick login check".
 - When one candidate matches the password, the others count no failure.
-  An administrator of a home realm can use this to guess the password of a user in another realm.
-  [#63](https://github.com/exoego/keycloak-cross-realm-login/issues/63) is the work to decide how to stop it.
-  It does not apply when one operator manages all realms.
+  Someone who manages the users of one home realm can use this to guess the password of a user in another realm, and the other realm sees nothing.
+  They make a user with the same username, or with the same email marked as verified, and set its password to each guess.
+  The extension does not stop this. Only the operator of the server manages users.
 - When the right password belongs to a locked-out or disabled candidate, nothing matches.
   Every other candidate with a wrong password then counts a failure.
 - A home realm with brute force protection off counts nothing.
