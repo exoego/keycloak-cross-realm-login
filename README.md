@@ -294,6 +294,14 @@ KC_SPI_CROSS_REALM_LOGIN__DEFAULT__EXCLUDED_REALM_IDS=5f0c3a52-8b1e-4d2a-9c47-2e
 
 The setting takes IDs and not names, because the ID stays when a realm is renamed.
 
+An entry that is the ID of no realm is ignored.
+Keycloak logs one warning for it at startup, after the realm import.
+The warning names the entry and prints no realm ID.
+The server starts as usual.
+The check runs only at startup.
+A realm that is created later with that ID is excluded from then on.
+The warning of the earlier start stays in the log, and the next start with the realm present has none.
+
 The lookup reads the Keycloak database. A user of a user federation is found only when Keycloak imported it, and this is not tested.
 
 ## Supported versions

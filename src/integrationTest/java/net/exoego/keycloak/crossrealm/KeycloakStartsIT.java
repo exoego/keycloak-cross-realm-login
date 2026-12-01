@@ -4,12 +4,14 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
 import static net.exoego.keycloak.crossrealm.KeycloakEnvironment.ADMIN;
 import static net.exoego.keycloak.crossrealm.KeycloakEnvironment.KEYCLOAK;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class KeycloakStartsIT {
@@ -35,6 +37,34 @@ class KeycloakStartsIT {
         String count = KeycloakEnvironment.POSTGRES.execInContainer("psql", "-U", "keycloak", "-d", "keycloak", "-tAc",
                 "select count(*) from realm where name in ('entry', 'home-a', 'home-b')").getStdout();
         assertEquals("3", count.strip());
+    }
+
+    @Test
+    void warnsOnceForEachExcludedEntryThatMatchesNoRealm() {
+        List<String> warnings = KEYCLOAK.getLogs().lines()
+                .filter(line -> line.contains(" WARN ") && line.contains("excluded-realm-ids"))
+                .toList();
+
+        assertEquals(2, warnings.size(), warnings.toString());
+        assertTrue(warnings.stream().anyMatch(line -> line.contains("\"home-a\"")), warnings.toString());
+        assertTrue(warnings.stream().anyMatch(line -> line.contains("\"no-such-realm-id\"")), warnings.toString());
+    }
+
+    @Test
+    void doesNotWarnAboutAnExcludedRealmThatTheImportCreated() {
+        assertFalse(KEYCLOAK.getLogs().contains("\"" + KeycloakEnvironment.EXCLUDED_REALM_ID + "\" of excluded-realm-ids"));
+    }
+
+    @Test
+    void doesNotPrintOtherRealmIdsInTheWarning() {
+        String homeAId = ADMIN.realm("home-a").toRepresentation().getId();
+
+        List<String> warnings = KEYCLOAK.getLogs().lines()
+                .filter(line -> line.contains(" WARN ") && line.contains("excluded-realm-ids"))
+                .toList();
+
+        assertEquals(2, warnings.size(), warnings.toString());
+        assertFalse(warnings.stream().anyMatch(line -> line.contains(homeAId)), warnings.toString());
     }
 
     @Test
