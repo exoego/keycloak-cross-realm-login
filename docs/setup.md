@@ -140,7 +140,8 @@ See the second line of defense in "Link in the home realm" in the [README](../RE
 
 ### Password hash policy
 
-Set the same "Hashing Algorithm" and "Hashing Iterations" in the password policy of the entry realm and of every home realm.
+Use the same "Hashing Algorithm" and "Hashing Iterations" in the password policy of the entry realm and of every home realm.
+A realm without these two policies uses the default of Keycloak. So realms that all leave them out already match, as in the example.
 The entry realm hashes a dummy password for an unknown identifier, and a home realm hashes the real password of a known one.
 When the costs differ, the time of the answer tells a caller that an identifier exists.
 See [Security](security.md#timing).

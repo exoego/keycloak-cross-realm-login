@@ -292,6 +292,7 @@ A home realm with a cheaper hash does so as well, in the other direction.
 Giving the entry realm the costliest hash does not fix this.
 It moves the gap to all realms with a cheaper hash.
 Use the same algorithm and the same iterations in the entry realm and in all home realms.
+Realms that set neither in their password policy all use the default of Keycloak, so they already match.
 The memory and the parallelism of Argon2 are server settings, so they are the same everywhere.
 A change of the policy changes a stored hash only after the next right password of the user.
 
