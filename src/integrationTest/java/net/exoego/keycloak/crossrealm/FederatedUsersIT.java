@@ -2,11 +2,8 @@ package net.exoego.keycloak.crossrealm;
 
 import java.util.UUID;
 
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-import static net.exoego.keycloak.crossrealm.KeycloakEnvironment.LDAP_PORT;
 import static net.exoego.keycloak.crossrealm.Logins.assertRejected;
 import static net.exoego.keycloak.crossrealm.Logins.logIn;
 import static net.exoego.keycloak.crossrealm.Logins.proxyId;
@@ -16,22 +13,10 @@ class FederatedUsersIT {
 
     private static final String ENTRY = "entry";
 
-    private static LdapDirectory ldap;
-
-    @BeforeAll
-    static void start() {
-        ldap = new LdapDirectory(LDAP_PORT);
-    }
-
-    @AfterAll
-    static void stop() {
-        ldap.close();
-    }
-
     @Test
     void anImportedUserLogsInWithTheLdapPassword() throws Exception {
         String uid = "ldap-" + UUID.randomUUID();
-        LdapDirectory.Users users = ldap.newUsers();
+        LdapDirectory.Users users = KeycloakEnvironment.LDAP.newUsers();
         try (TempRealm home = new TempRealm()) {
             users.add(uid, uid + "@example.com", "ldap-password");
             home.importLdapUsers(home.addLdapFederation(users));
@@ -47,7 +32,7 @@ class FederatedUsersIT {
     @Test
     void aWrongPasswordOfAnImportedUserIsRejected() {
         String uid = "ldap-" + UUID.randomUUID();
-        LdapDirectory.Users users = ldap.newUsers();
+        LdapDirectory.Users users = KeycloakEnvironment.LDAP.newUsers();
         try (TempRealm home = new TempRealm()) {
             users.add(uid, uid + "@example.com", "ldap-password");
             home.importLdapUsers(home.addLdapFederation(users));
@@ -59,7 +44,7 @@ class FederatedUsersIT {
     @Test
     void aUserThatIsNotImportedYetIsFoundAfterTheImport() throws Exception {
         String uid = "ldap-" + UUID.randomUUID();
-        LdapDirectory.Users users = ldap.newUsers();
+        LdapDirectory.Users users = KeycloakEnvironment.LDAP.newUsers();
         try (TempRealm home = new TempRealm()) {
             String componentId = home.addLdapFederation(users);
             users.add(uid, uid + "@example.com", "ldap-password");
@@ -75,7 +60,7 @@ class FederatedUsersIT {
     @Test
     void aLocalUserOfARealmWithAFederationLogsIn() throws Exception {
         String name = "local-" + UUID.randomUUID();
-        LdapDirectory.Users users = ldap.newUsers();
+        LdapDirectory.Users users = KeycloakEnvironment.LDAP.newUsers();
         try (TempRealm home = new TempRealm()) {
             home.addLdapFederation(users);
             home.addUser(name, "the-password", true);
@@ -88,7 +73,7 @@ class FederatedUsersIT {
     void anEmailThatLdapNoLongerCallsVerifiedDoesNotLogIn() throws Exception {
         String uid = "ldap-" + UUID.randomUUID();
         String mail = uid + "@example.com";
-        LdapDirectory.Users users = ldap.newUsers();
+        LdapDirectory.Users users = KeycloakEnvironment.LDAP.newUsers();
         try (TempRealm home = new TempRealm()) {
             users.add(uid, mail, "ldap-password");
             users.replace(uid, "emailVerifiedFlag", "true");
