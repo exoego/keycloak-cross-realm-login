@@ -108,13 +108,16 @@ It links the identity only when all of these hold.
   The realm ID has no colon, because Keycloak refuses one. The user ID can have a colon.
 - The component ID belongs to a user storage of the type `cross-realm-users`.
 - The realm ID is the ID of this home realm.
+- The ID token that the identity provider sent is signed with a key of the realm that owns the component, and its subject is the subject of the login.
+  This holds for the entry realm only. The settings of the identity provider do not matter.
 - The user ID is a user of this home realm, and the user is enabled.
 - The user is not locked out by the brute force protection of this home realm.
 
 Any other subject ends on an error page. Nothing is created and nothing is asked.
 
 The step "Cross Realm Session Cleanup" runs at every login through the identity provider, when it is set as the post login flow.
-It refuses the login when the subject names another user than the one being logged in.
+It refuses the login when the ID token is not signed by the entry realm of the subject, before it reads or removes a session.
+It also refuses the login when the subject names another user than the one being logged in.
 So a user who links another identity from the account console cannot log in with it.
 It removes only a session of the user that the subject names.
 
@@ -131,10 +134,6 @@ See "Second factor in the home realm" in the [README](../README.md#second-factor
 
 The home realm does not check these things.
 
-- That the identity provider is the entry realm.
-  The step trusts the subject that any identity provider sends.
-  The flow of the extension must be given only to the identity provider of the entry realm.
-  [#78](https://github.com/exoego/keycloak-cross-realm-login/issues/78) is the work to check it.
 - That the entry realm is a realm that the operator meant to be an entry realm.
   Any realm can use the user storage and the password step.
   An administrator of one realm can make it a second entry realm.

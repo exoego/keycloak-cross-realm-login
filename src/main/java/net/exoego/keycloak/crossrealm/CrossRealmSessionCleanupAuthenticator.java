@@ -53,8 +53,8 @@ final class CrossRealmSessionCleanupAuthenticator implements Authenticator {
                     + "Use an OpenID Connect identity provider for the entry realm.", brokerContext);
             return;
         }
-        if (brokerContext.getBrokerSessionId() == null) {
-            stop(context, "The identity provider %s of the realm %s sent no session ID. "
+        if (!entrySession.get().isSentByEntryRealm()) {
+            stop(context, "The identity provider %s of the realm %s is not the entry realm. "
                     + "Use the entry realm as the identity provider.", brokerContext);
             return;
         }

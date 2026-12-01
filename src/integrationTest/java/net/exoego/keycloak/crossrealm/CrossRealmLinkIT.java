@@ -276,6 +276,7 @@ class CrossRealmLinkIT {
             oauthEntry.addConfidentialClient(brokerClientId, secret, List.of(home.brokerEndpoint(ALIAS)));
             home.addOAuth2Provider(ALIAS, oauthEntry.name(), brokerClientId, secret, FLOW);
             home.setPostBrokerLoginFlow(ALIAS, POST_FLOW);
+            home.addFederatedIdentity(userId, ALIAS, proxyId(oauthEntry.name(), home.id(), userId));
 
             LoginResult result = browser.loginThroughBroker(home.name(), HOME_CLIENT, ALIAS, username, PASSWORD);
 
@@ -290,7 +291,32 @@ class CrossRealmLinkIT {
     }
 
     @Test
-    void anIssuerWithoutSessionIdStopsTheLoginWithAClearLogMessage() throws Exception {
+    void anIssuerThatIsNotTheEntryRealmCannotLogInAsAHomeUser() throws Exception {
+        String clientId = "broker-" + UUID.randomUUID();
+        try (TempRealm home = new TempRealm(); Browser browser = new Browser()) {
+            String userId = home.addUser(username, PASSWORD, true);
+            home.setName(userId, "Link", "User");
+            String subject = proxyId(entry.name(), home.id(), userId);
+            try (FakeIssuer issuer = new FakeIssuer(KeycloakEnvironment.FAKE_ISSUER_PORT, clientId, subject)) {
+                home.addPublicClient(HOME_CLIENT);
+                home.addFirstBrokerLoginFlow(FLOW, "cross-realm-link");
+                home.addOpenIdProviderWithoutSignature(ALIAS, issuer.authorizationUrl(), issuer.tokenUrl(), clientId,
+                        FLOW);
+
+                LoginResult result = browser.goThroughBroker(home.name(), HOME_CLIENT, ALIAS);
+
+                assertTrue(result.error().contains("Unexpected error"), result.error());
+                assertEquals(List.of(), home.resource().users().get(userId).getFederatedIdentity());
+                assertEquals(0, home.resource().users().get(userId).getUserSessions().size());
+                assertTrue(KEYCLOAK.getLogs().lines().anyMatch(line -> line.contains(" ERROR ")
+                        && line.contains("The identity provider " + ALIAS + " of the realm " + home.name()
+                                + " is not the entry realm of the identity " + subject + ".")));
+            }
+        }
+    }
+
+    @Test
+    void anIssuerThatIsNotTheEntryRealmStopsThePostLogin() throws Exception {
         String clientId = "broker-" + UUID.randomUUID();
         try (TempRealm home = new TempRealm(); Browser browser = new Browser()) {
             String userId = home.addUser(username, PASSWORD, true);
@@ -312,7 +338,7 @@ class CrossRealmLinkIT {
                 assertEquals(0, home.resource().users().get(userId).getUserSessions().size());
                 assertTrue(KEYCLOAK.getLogs().lines().anyMatch(line -> line.contains(" ERROR ")
                         && line.contains("The identity provider " + ALIAS + " of the realm " + home.name()
-                                + " sent no session ID. Use the entry realm as the identity provider.")));
+                                + " is not the entry realm. Use the entry realm as the identity provider.")));
                 Await.until("a failed post login event of the user", () -> home.resource().getEvents(
                         List.of("IDENTITY_PROVIDER_POST_LOGIN_ERROR"), null, userId, null, null, null, null, null)
                         .stream().anyMatch(event -> "identity_provider_login_failure".equals(event.getError())));
