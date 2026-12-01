@@ -5,6 +5,7 @@ plugins {
     `java-library`
     jacoco
     alias(libs.plugins.errorprone)
+    alias(libs.plugins.maven.publish)
 }
 
 group = "net.exoego"
@@ -13,6 +14,35 @@ version = System.getenv("RELEASE_VERSION") ?: "0.1.0-SNAPSHOT"
 java {
     toolchain {
         languageVersion.set(JavaLanguageVersion.of(21))
+    }
+}
+
+mavenPublishing {
+    publishToMavenCentral(automaticRelease = true)
+    signAllPublications()
+    pom {
+        name.set("keycloak-cross-realm-login")
+        description.set("A Keycloak extension for a deployment with one realm for each tenant.")
+        url.set("https://github.com/exoego/keycloak-cross-realm-login")
+        licenses {
+            license {
+                name.set("The Apache License, Version 2.0")
+                url.set("https://www.apache.org/licenses/LICENSE-2.0.txt")
+                distribution.set("repo")
+            }
+        }
+        developers {
+            developer {
+                id.set("exoego")
+                name.set("TATSUNO Yasuhiro")
+                url.set("https://github.com/exoego")
+            }
+        }
+        scm {
+            url.set("https://github.com/exoego/keycloak-cross-realm-login")
+            connection.set("scm:git:git://github.com/exoego/keycloak-cross-realm-login.git")
+            developerConnection.set("scm:git:ssh://git@github.com/exoego/keycloak-cross-realm-login.git")
+        }
     }
 }
 

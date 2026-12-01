@@ -50,6 +50,7 @@ So every other realm on the server is a home realm.
 See "Which realms the entry realm searches" in [Decisions](decisions.md#which-realms-the-entry-realm-searches).
 
 Install the jar in the `providers` directory of Keycloak, and let Keycloak build again.
+The README shows [how to add the jar to a Keycloak image](../README.md#add-the-jar-to-a-keycloak-image).
 The provider IDs below come from this jar.
 
 ## Entry realm
