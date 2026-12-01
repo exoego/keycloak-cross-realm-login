@@ -62,7 +62,7 @@ final class DefaultCandidateLookup implements CandidateLookup {
         for (String realmId : realmIds) {
             String userId = match(value, byEmail.get(realmId), byUsername.get(realmId));
             if (userId != null) {
-                addCandidate(candidates, realmId, userId);
+                addCandidate(candidates, realmId, userId, value);
             }
         }
         candidates.sort(Comparator.comparing(candidate -> candidate.realm().getName()));
@@ -162,14 +162,22 @@ final class DefaultCandidateLookup implements CandidateLookup {
         return byRealm;
     }
 
-    private void addCandidate(List<Candidate> candidates, String realmId, String userId) {
+    private void addCandidate(List<Candidate> candidates, String realmId, String userId, String value) {
         RealmModel realm = session.realms().getRealm(realmId);
         if (realm == null) {
             return;
         }
         UserModel user = loadUser(realm, userId);
-        if (user != null) {
+        if (user != null && userId.equals(matchLoaded(realm, value, user))) {
             candidates.add(new Candidate(realm, user));
         }
+    }
+
+    private static String matchLoaded(RealmModel realm, String value, UserModel user) {
+        Object[] byUsername = {realm.getId(), user.getId(), user.getUsername()};
+        Object[] byEmail = {realm.getId(), user.getId(), user.getEmail(), user.isEmailVerified(),
+                user.getServiceAccountClientLink()};
+        return match(value, realm.isLoginWithEmailAllowed() ? List.<Object[]>of(byEmail) : null,
+                List.<Object[]>of(byUsername));
     }
 }

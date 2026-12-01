@@ -61,6 +61,26 @@ What this gives up.
 - A realm that is deleted and created again while the server runs gets a new ID, unless it is created with the same ID. Then its entry matches no realm and the realm is searched. No warning is logged until the next start.
 - The commands `import`, `export`, and `bootstrap-admin` of `kc.sh` start Keycloak too. They log the warning for an entry whose realm does not exist yet.
 
+## Whether users of a user federation log in
+
+Decided in [#41](https://github.com/exoego/keycloak-cross-realm-login/issues/41).
+
+A user that Keycloak imported from a user federation is a candidate. The lookup checks the identifier and the verified flag again with the loaded user. A federation that does not answer does not stop the other candidates.
+
+Reasons.
+
+- The entry realm is the one login page for all home realms. A user of a realm with LDAP needs it to reach its own realm.
+- The limits matter only when one identifier is in several realms, apart from the import.
+
+Other choices.
+
+- Leaving federated users out was not chosen. They would have to log in at the home realm directly.
+- A new session for each home realm was not chosen now. It is a design change, tracked in [#91](https://github.com/exoego/keycloak-cross-realm-login/issues/91).
+
+What this gives up.
+
+- Five limits, such as the import, the delay, and the password that goes to each federation. See [Users of a user federation](security.md#users-of-a-user-federation).
+
 ## Which databases are supported
 
 Decided in [#42](https://github.com/exoego/keycloak-cross-realm-login/issues/42).

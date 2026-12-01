@@ -49,6 +49,16 @@ It skips `master`, the entry realm, and the realms in the server setting `exclud
 So every other realm on the server is a home realm.
 See "Which realms the entry realm searches" in [Decisions](decisions.md#which-realms-the-entry-realm-searches).
 
+A home realm can have a user federation, for example LDAP.
+Set it up like this.
+
+- Turn on "Import Users" and the periodic sync. Only an imported user is found.
+- Set a short connection timeout and a short read timeout.
+- Keep the bind password out of the vault.
+- Avoid an identifier that is also in another realm.
+
+See [Users of a user federation](security.md#users-of-a-user-federation) for the reasons.
+
 Install the jar in the `providers` directory of Keycloak, and let Keycloak build again.
 The README shows [how to add the jar to a Keycloak image](../README.md#add-the-jar-to-a-keycloak-image).
 The provider IDs below come from this jar.

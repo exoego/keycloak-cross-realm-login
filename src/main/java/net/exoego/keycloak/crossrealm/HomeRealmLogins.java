@@ -7,6 +7,7 @@ import java.util.Set;
 
 import jakarta.ws.rs.core.UriInfo;
 
+import org.jboss.logging.Logger;
 import org.keycloak.authentication.authenticators.util.AuthenticatorUtils;
 import org.keycloak.common.ClientConnection;
 import org.keycloak.credential.hash.PasswordHashProvider;
@@ -22,10 +23,13 @@ import org.keycloak.models.UserModel;
 import org.keycloak.models.credential.PasswordCredentialModel;
 import org.keycloak.services.managers.AuthenticationManager;
 import org.keycloak.services.managers.BruteForceProtector;
+import org.keycloak.storage.StorageUnavailableException;
 
 final class HomeRealmLogins {
 
     static final String ENTRY_REALM = "entry_realm";
+
+    private static final Logger LOG = Logger.getLogger(HomeRealmLogins.class);
 
     private final KeycloakSession session;
     private final RealmModel entryRealm;
@@ -50,18 +54,25 @@ final class HomeRealmLogins {
             String lockout = lockoutError(candidate);
             // A locked-out user gets a dummy hash, so it costs about the same time and no user federation sees the password.
             boolean valid = false;
+            boolean storageAvailable = true;
             if (lockout == null) {
-                valid = user.credentialManager().isValid(UserCredentialModel.password(password));
+                try {
+                    valid = user.credentialManager().isValid(UserCredentialModel.password(password));
+                } catch (StorageUnavailableException e) {
+                    LOG.warnf("The user storage of the realm %s is unavailable. Its user does not log in.",
+                            candidate.realm().getName());
+                    storageAvailable = false;
+                }
             } else {
                 dummyHash(candidate.realm());
             }
-            return new HomeAttempt(candidate, valid, user.isEnabled(), lockout);
+            return new HomeAttempt(candidate, valid, user.isEnabled(), lockout, storageAvailable);
         });
     }
 
     HomeAttempt recheck(Candidate candidate) {
         return HomeRealmContext.call(session, candidate.realm(),
-                () -> new HomeAttempt(candidate, true, candidate.user().isEnabled(), lockoutError(candidate)));
+                () -> new HomeAttempt(candidate, true, candidate.user().isEnabled(), lockoutError(candidate), true));
     }
 
     void recordFailures(List<HomeAttempt> attempts, String identifier) {
