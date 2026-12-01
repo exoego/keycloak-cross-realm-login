@@ -24,7 +24,7 @@ testcontainers-keycloak = { module = "com.github.dasniko:testcontainers-keycloak
 testcontainers-postgresql = { module = "org.testcontainers:testcontainers-postgresql", version = "2.0.5" }
 jacoco-core = { module = "org.jacoco:org.jacoco.core", version.ref = "jacoco" }
 slf4j-simple = { module = "org.slf4j:slf4j-simple", version = "2.0.20" }
-unboundid-ldapsdk = { module = "com.unboundid:unboundid-ldapsdk", version = "7.0.3" }
+unboundid-ldapsdk = { module = "com.unboundid:unboundid-ldapsdk", version = "7.0.6" }
 playwright = { module = "com.microsoft.playwright:playwright", version = "1.65.1" }
 jackson-databind = { module = "com.fasterxml.jackson.core:jackson-databind" }
 
