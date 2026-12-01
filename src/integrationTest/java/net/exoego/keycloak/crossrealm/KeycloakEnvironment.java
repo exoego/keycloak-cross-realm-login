@@ -16,6 +16,7 @@ final class KeycloakEnvironment {
     static final File PROVIDER_JAR = new File(System.getProperty("provider.jar"));
     static final String EXCLUDED_REALM_ID = "excluded-realm-id";
     static final String UNKNOWN_EXCLUDED_ENTRY = "no-such-realm-id";
+    static final String ENTRY_WITH_A_TAB = "no-such\trealm";
     static final String INTERNAL_URL = "http://localhost:8080";
     static final String KEYCLOAK_VERSION = System.getProperty("keycloak.version");
 
@@ -35,7 +36,7 @@ final class KeycloakEnvironment {
                     "/home-no-email-login-realm.json",
                     "/home-disabled-realm.json", "/home-excluded-realm.json")
             .withEnv("KC_SPI_CROSS_REALM_LOGIN__DEFAULT__EXCLUDED_REALM_IDS",
-                    EXCLUDED_REALM_ID + ",home-a," + UNKNOWN_EXCLUDED_ENTRY)
+                    EXCLUDED_REALM_ID + ",home-a," + UNKNOWN_EXCLUDED_ENTRY + "," + ENTRY_WITH_A_TAB)
             .withEnv("KC_SPI_PASSWORD_HASHING__ARGON2__ITERATIONS", "1")
             .withEnv("KC_SPI_PASSWORD_HASHING__ARGON2__MEMORY", "1024")
             .withEnv("KC_DB", "postgres")

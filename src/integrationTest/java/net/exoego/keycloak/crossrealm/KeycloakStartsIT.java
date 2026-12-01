@@ -43,17 +43,24 @@ class KeycloakStartsIT {
     void warnsOnceForEachExcludedEntryThatMatchesNoRealm() {
         List<String> warnings = excludedRealmWarnings();
 
-        assertEquals(2, warnings.size(), warnings.toString());
+        assertEquals(3, warnings.size(), warnings.toString());
         assertTrue(warnings.stream().anyMatch(line -> line.contains("\"home-a\"")), warnings.toString());
         assertTrue(warnings.stream().anyMatch(line -> line.contains("\"" + KeycloakEnvironment.UNKNOWN_EXCLUDED_ENTRY + "\"")),
                 warnings.toString());
     }
 
     @Test
+    void showsAHiddenCharacterOfAnEntryAsItsCodePoint() {
+        List<String> warnings = excludedRealmWarnings();
+
+        assertTrue(warnings.stream().anyMatch(line -> line.contains("\"no-such<U+0009>realm\"")), warnings.toString());
+    }
+
+    @Test
     void doesNotWarnAboutAnExcludedRealmThatTheImportCreated() {
         List<String> warnings = excludedRealmWarnings();
 
-        assertEquals(2, warnings.size(), warnings.toString());
+        assertEquals(3, warnings.size(), warnings.toString());
         assertFalse(warnings.stream().anyMatch(line -> line.contains("\"" + KeycloakEnvironment.EXCLUDED_REALM_ID + "\"")),
                 warnings.toString());
     }
@@ -64,7 +71,7 @@ class KeycloakStartsIT {
 
         List<String> warnings = excludedRealmWarnings();
 
-        assertEquals(2, warnings.size(), warnings.toString());
+        assertEquals(3, warnings.size(), warnings.toString());
         assertFalse(warnings.stream().anyMatch(line -> line.contains(homeAId)), warnings.toString());
     }
 
