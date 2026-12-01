@@ -34,6 +34,33 @@ What this gives up.
 - A realm cannot keep itself out. Only the operator of the server can exclude it.
 - A new realm is searched from the moment it exists. A special realm must be added to the list before it gets users.
 
+### An entry that matches no realm
+
+Decided in [#40](https://github.com/exoego/keycloak-cross-realm-login/issues/40).
+
+Keycloak logs one warning for each entry of `excluded-realm-ids` that is the ID of no realm. It checks once at startup, after the realm import. The server starts as usual and the lookup ignores the entry. When the check itself fails, Keycloak logs that as a warning and still starts.
+
+The warning names the entry and says that the setting takes realm IDs and not names. Apart from the entry, it prints no realm ID and no realm name.
+
+Reasons.
+
+- A realm that the import creates already exists at the check, so a correct entry gets no warning.
+- The operator sees the mistake in the startup log, where they read the other messages of the start.
+- The server keeps running, so a wrong entry does not take the login down.
+
+Other choices.
+
+- Stopping the server was not chosen. A restart would fail after an excluded realm is deleted.
+- A warning at the first lookup was not chosen. It is far from the startup log.
+- A check in `postInit` itself was not chosen. It runs before the realm import, so an imported realm would get a warning.
+- Only a document was not chosen. The operator would never see the mistake.
+
+What this gives up.
+
+- A realm that is created later with that ID is not known at the check. It gets the warning until the next start with the realm present.
+- A realm that is deleted and created again while the server runs gets a new ID, unless it is created with the same ID. Then its entry matches no realm and the realm is searched. No warning is logged until the next start.
+- The commands `import`, `export`, and `bootstrap-admin` of `kc.sh` start Keycloak too. They log the warning for an entry whose realm does not exist yet.
+
 ## Which databases are supported
 
 Decided in [#42](https://github.com/exoego/keycloak-cross-realm-login/issues/42).

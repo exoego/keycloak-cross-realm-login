@@ -2,13 +2,18 @@ package net.exoego.keycloak.crossrealm;
 
 import java.util.List;
 
+import org.jboss.logging.Logger;
 import org.keycloak.Config;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.KeycloakSessionFactory;
+import org.keycloak.models.utils.KeycloakModelUtils;
+import org.keycloak.models.utils.PostMigrationEvent;
 import org.keycloak.provider.ProviderConfigProperty;
 import org.keycloak.provider.ProviderConfigurationBuilder;
 
 public class DefaultCandidateLookupFactory implements CandidateLookupFactory {
+
+    private static final Logger LOG = Logger.getLogger(DefaultCandidateLookupFactory.class);
 
     public static final String ID = "default";
 
@@ -31,6 +36,23 @@ public class DefaultCandidateLookupFactory implements CandidateLookupFactory {
 
     @Override
     public void postInit(KeycloakSessionFactory factory) {
+        factory.register(event -> {
+            if (event instanceof PostMigrationEvent) {
+                try {
+                    KeycloakModelUtils.runJobInTransaction(factory, this::warnAboutUnknownRealms);
+                } catch (RuntimeException e) {
+                    LOG.warn("The check of excluded-realm-ids failed.", e);
+                }
+            }
+        });
+    }
+
+    private void warnAboutUnknownRealms(KeycloakSession session) {
+        for (String id : settings.excludedRealmIds()) {
+            if (session.realms().getRealm(id) == null) {
+                LOG.warnf("The entry \"%s\" of excluded-realm-ids matches no realm. The setting takes realm IDs and not realm names.", id);
+            }
+        }
     }
 
     @Override
