@@ -28,6 +28,7 @@ final class KeycloakEnvironment {
     static final int LDAP_PORT = freePort();
     static final int LDAP_DOWN_PORT = freePort();
     static final int LDAP_HANGING_PORT = freePort();
+    static final int FAKE_ISSUER_PORT = freePort();
 
     static final LdapDirectory LDAP = new LdapDirectory(LDAP_PORT);
 
@@ -60,7 +61,7 @@ final class KeycloakEnvironment {
     static final Keycloak ADMIN;
 
     static {
-        Testcontainers.exposeHostPorts(LDAP_PORT, LDAP_DOWN_PORT, LDAP_HANGING_PORT);
+        Testcontainers.exposeHostPorts(LDAP_PORT, LDAP_DOWN_PORT, LDAP_HANGING_PORT, FAKE_ISSUER_PORT);
         POSTGRES.start();
         KEYCLOAK.start();
         ADMIN = KeycloakBuilder.builder()
