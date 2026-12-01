@@ -102,6 +102,7 @@ The step "Cross Realm Link" runs at the first login through the identity provide
 It links the identity only when all of these hold.
 
 - The subject has the form `f:<component ID>:<realm ID>:<user ID>`.
+  The realm ID has no colon, because Keycloak refuses one. The user ID can have a colon.
 - The component ID belongs to a user storage of the type `cross-realm-users`.
 - The realm ID is the ID of this home realm.
 - The user ID is a user of this home realm, and the user is enabled.
