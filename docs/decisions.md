@@ -302,3 +302,23 @@ Options not taken.
 - A link that asks for the realm first.
   - Good: one mail at most, and no mail for a realm the user did not name.
   - Bad: the user must know the realm. This extension assumes that the user does not.
+
+## How the ID of a proxy user is split
+
+Decided in [#60](https://github.com/exoego/keycloak-cross-realm-login/issues/60).
+
+The ID of a proxy user ends with `<home realm ID>:<home user ID>`. The extension splits it at the first colon and does not encode the two parts.
+
+Reasons.
+
+- Keycloak refuses a realm ID with a colon, on creation and on import. So the first colon always ends the realm ID.
+- A user ID can have a colon, for example after an import. The split keeps it whole, because everything after the first colon is the user ID.
+- A pair of plain IDs stays readable in the `sub` claim.
+
+Other choices.
+
+- Encoding each part was not chosen. It is code for a case that Keycloak does not allow.
+
+What this gives up.
+
+- A realm with a colon in its ID can exist only in a database that an old Keycloak filled, before version 11. Its users cannot log in at the entry realm.

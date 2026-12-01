@@ -412,10 +412,17 @@ abstract class TempRealmBase implements AutoCloseable {
     }
 
     final void importUserWithId(String id, String username) {
+        importUserWithId(id, username, null);
+    }
+
+    final void importUserWithId(String id, String username, String password) {
         UserRepresentation user = new UserRepresentation();
         user.setId(id);
         user.setUsername(username);
         user.setEnabled(true);
+        if (password != null) {
+            user.setCredentials(List.of(passwordOf(password)));
+        }
         PartialImportRepresentation imported = new PartialImportRepresentation();
         imported.setUsers(List.of(user));
         imported.setIfResourceExists("FAIL");
