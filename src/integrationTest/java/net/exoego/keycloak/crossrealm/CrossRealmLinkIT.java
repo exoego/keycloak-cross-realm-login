@@ -290,6 +290,37 @@ class CrossRealmLinkIT {
     }
 
     @Test
+    void anIssuerWithoutSessionIdStopsTheLoginWithAClearLogMessage() throws Exception {
+        String clientId = "broker-" + UUID.randomUUID();
+        try (TempRealm home = new TempRealm(); Browser browser = new Browser()) {
+            String userId = home.addUser(username, PASSWORD, true);
+            home.setName(userId, "Link", "User");
+            String subject = proxyId(entry.name(), home.id(), userId);
+            try (FakeIssuer issuer = new FakeIssuer(KeycloakEnvironment.FAKE_ISSUER_PORT, clientId, subject)) {
+                home.enableEvents();
+                home.addPublicClient(HOME_CLIENT);
+                home.addFirstBrokerLoginFlow(FLOW, "cross-realm-link");
+                home.addPostBrokerLoginFlow(POST_FLOW, "cross-realm-session-cleanup", 1);
+                home.addOpenIdProviderWithoutSignature(ALIAS, issuer.authorizationUrl(), issuer.tokenUrl(), clientId,
+                        FLOW);
+                home.setPostBrokerLoginFlow(ALIAS, POST_FLOW);
+                home.addFederatedIdentity(userId, ALIAS, subject);
+
+                LoginResult result = browser.goThroughBroker(home.name(), HOME_CLIENT, ALIAS);
+
+                assertTrue(result.error().contains("Unexpected error"), result.error());
+                assertEquals(0, home.resource().users().get(userId).getUserSessions().size());
+                assertTrue(KEYCLOAK.getLogs().lines().anyMatch(line -> line.contains(" ERROR ")
+                        && line.contains("The identity provider " + ALIAS + " of the realm " + home.name()
+                                + " sent no session ID. Use the entry realm as the identity provider.")));
+                Await.until("a failed post login event of the user", () -> home.resource().getEvents(
+                        List.of("IDENTITY_PROVIDER_POST_LOGIN_ERROR"), null, userId, null, null, null, null, null)
+                        .stream().anyMatch(event -> "identity_provider_login_failure".equals(event.getError())));
+            }
+        }
+    }
+
+    @Test
     void theClientGoesOnToTheHomeRealmWithNoPage() throws Exception {
         try (TempRealm home = brokeredHomeWithCleanup("broker-" + UUID.randomUUID(), 1); Browser browser = new Browser()) {
             String userId = home.addUser(username, PASSWORD, true);

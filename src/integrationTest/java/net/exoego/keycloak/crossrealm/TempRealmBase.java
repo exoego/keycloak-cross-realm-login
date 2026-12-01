@@ -217,6 +217,26 @@ abstract class TempRealmBase implements AutoCloseable {
         }
     }
 
+    final void addOpenIdProviderWithoutSignature(String alias, String authorizationUrl, String tokenUrl,
+            String clientId, String flowAlias) {
+        IdentityProviderRepresentation provider = new IdentityProviderRepresentation();
+        provider.setAlias(alias);
+        provider.setProviderId("oidc");
+        provider.setEnabled(true);
+        provider.setFirstBrokerLoginFlowAlias(flowAlias);
+        provider.setConfig(Map.of(
+                "authorizationUrl", authorizationUrl,
+                "tokenUrl", tokenUrl,
+                "validateSignature", "false",
+                "clientAuthMethod", "client_secret_post",
+                "clientId", clientId,
+                "clientSecret", "not-used",
+                "defaultScope", "openid"));
+        try (Response response = realm.identityProviders().create(provider)) {
+            assertEquals(201, response.getStatus(), response.readEntity(String.class));
+        }
+    }
+
     final void addOAuth2Provider(String alias, String entryRealm, String clientId, String secret, String flowAlias) {
         String browserBase = KeycloakEnvironment.realmUrl(entryRealm) + "/protocol/openid-connect";
         String serverBase = KeycloakEnvironment.INTERNAL_URL + "/realms/" + entryRealm + "/protocol/openid-connect";

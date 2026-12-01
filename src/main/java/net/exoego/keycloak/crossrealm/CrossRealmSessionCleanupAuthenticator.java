@@ -49,18 +49,26 @@ final class CrossRealmSessionCleanupAuthenticator implements Authenticator {
             return;
         }
         if (!(brokerContext.getIdp() instanceof OIDCIdentityProvider)) {
-            LOG.errorf("The identity provider %s of the realm %s is not of type OpenID Connect. "
-                    + "Use an OpenID Connect identity provider for the entry realm.",
-                    brokerContext.getIdpConfig().getAlias(), context.getRealm().getName());
-            context.getEvent().user(context.getUser()).error(Errors.IDENTITY_PROVIDER_LOGIN_FAILURE);
-            context.failureChallenge(AuthenticationFlowError.IDENTITY_PROVIDER_ERROR, context.form()
-                    .setError(Messages.IDENTITY_PROVIDER_UNEXPECTED_ERROR)
-                    .createErrorPage(Response.Status.BAD_REQUEST));
+            stop(context, "The identity provider %s of the realm %s is not of type OpenID Connect. "
+                    + "Use an OpenID Connect identity provider for the entry realm.", brokerContext);
+            return;
+        }
+        if (brokerContext.getBrokerSessionId() == null) {
+            stop(context, "The identity provider %s of the realm %s sent no session ID. "
+                    + "Use the entry realm as the identity provider.", brokerContext);
             return;
         }
         Optional<String> credentialType = entrySession.get().credentialType();
         entrySession.get().remove();
         EntrySession.succeed(context, credentialType);
+    }
+
+    private static void stop(AuthenticationFlowContext context, String message, BrokeredIdentityContext brokerContext) {
+        LOG.errorf(message, brokerContext.getIdpConfig().getAlias(), context.getRealm().getName());
+        context.getEvent().user(context.getUser()).error(Errors.IDENTITY_PROVIDER_LOGIN_FAILURE);
+        context.failureChallenge(AuthenticationFlowError.IDENTITY_PROVIDER_ERROR, context.form()
+                .setError(Messages.IDENTITY_PROVIDER_UNEXPECTED_ERROR)
+                .createErrorPage(Response.Status.BAD_REQUEST));
     }
 
     @Override

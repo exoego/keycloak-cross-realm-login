@@ -202,6 +202,8 @@ Add an identity provider of the type OpenID Connect v1.0 with the alias `entry`.
 Do not use OAuth v2 or SAML.
 The extension reads the session ID of the entry realm only from the OpenID Connect type.
 With another type, the login ends on the error page "Unexpected error", and the log says that the provider is not of type OpenID Connect.
+The login ends the same way when the provider sends no session ID, and the log says so.
+The entry realm always sends it.
 
 The provider needs three URLs of the entry realm.
 
