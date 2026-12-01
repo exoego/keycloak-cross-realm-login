@@ -40,7 +40,7 @@ Decided in [#40](https://github.com/exoego/keycloak-cross-realm-login/issues/40)
 
 Keycloak logs one warning for each entry of `excluded-realm-ids` that is the ID of no realm. It checks once at startup, after the realm import. The server starts as usual and the lookup ignores the entry. When the check itself fails, Keycloak logs that as a warning and still starts.
 
-The warning names the entry and says that the setting takes realm IDs and not names. Apart from the entry, it prints no realm ID and no realm name.
+The warning names the entry and says that the setting takes realm IDs and not names. Apart from the entry, it prints no realm ID and no realm name. A character of the entry that cannot be seen is printed as its code point, such as `<U+200B>`.
 
 Reasons.
 
