@@ -56,6 +56,9 @@ The provider IDs below come from this jar.
 
 The file is [example-entry-realm.json](example/example-entry-realm.json).
 
+Treat the administrators of this realm like the administrators of `master`.
+They can log in as any home user. See [Security](security.md#administrators-of-the-entry-realm).
+
 ### User storage
 
 Add the user storage `cross-realm-users`.
@@ -135,10 +138,20 @@ When the second step never runs, for example because the person closes the brows
 A short lifetime limits that time.
 See the second line of defense in "Link in the home realm" in the [README](../README.md#link-in-the-home-realm).
 
+### Password hash policy
+
+Use the same "Hashing Algorithm" and "Hashing Iterations" in the password policy of the entry realm and of every home realm.
+A realm without these two policies uses the default of Keycloak. So realms that all leave them out already match, as in the example.
+The entry realm hashes a dummy password for an unknown identifier, and a home realm hashes the real password of a known one.
+When the costs differ, the time of the answer tells a caller that an identifier exists.
+See [Security](security.md#timing).
+
 ### Client of the application
 
 Add a public client, `example-app` in the example.
 Set its valid redirect URI to the redirect URI of the application.
+
+Identify a person by the claims `sub` and `home_realm` together, and not by the username or the email. See [Security](security.md#claims-of-the-entry-token).
 
 Add two mappers of the type "User Attribute".
 
@@ -207,6 +220,7 @@ It creates no user and asks nothing.
 The standard flow "first broker login" does not follow these rules.
 It asks the person on the page "Account already exists" and can link an account in ways that the extension does not check.
 So the provider must not use it.
+Give the flow of the extension to no other identity provider. See [Security](security.md#what-the-home-realm-trusts).
 
 ### Post broker login flow
 

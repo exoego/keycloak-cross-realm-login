@@ -27,6 +27,7 @@ import com.microsoft.playwright.CDPSession;
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Playwright;
+import com.microsoft.playwright.options.Cookie;
 import com.microsoft.playwright.options.LoadState;
 import com.sun.net.httpserver.HttpServer;
 
@@ -194,6 +195,25 @@ final class Browser implements AutoCloseable {
         PasskeyChooser.pick(username, index);
         waitForEnd(STEP_END_SELECTOR);
         return result();
+    }
+
+    void impersonate(String realm, String userId) throws IOException, InterruptedException {
+        HttpRequest request = HttpRequest.newBuilder(URI.create(KeycloakEnvironment.KEYCLOAK.getAuthServerUrl()
+                        + "/admin/realms/" + realm + "/users/" + encode(userId) + "/impersonation"))
+                .header("Authorization", "Bearer " + KeycloakEnvironment.ADMIN.tokenManager().getAccessTokenString())
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString("{}"))
+                .build();
+        HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() != 200) {
+            throw new AssertionError("The impersonation answered " + response.statusCode() + ": " + response.body());
+        }
+        String host = URI.create(KeycloakEnvironment.KEYCLOAK.getAuthServerUrl()).getHost();
+        context.addCookies(response.headers().allValues("Set-Cookie").stream()
+                .map(header -> header.split(";", 2)[0].split("=", 2))
+                .map(pair -> new Cookie(pair[0], pair[1]).setDomain(host).setPath("/realms/" + realm + "/")
+                        .setSecure(true))
+                .toList());
     }
 
     LoginResult askToResetPassword(String realm, String clientId, String identifier) {

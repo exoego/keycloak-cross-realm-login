@@ -30,6 +30,8 @@ See [Concepts](docs/concepts.md) for the terms, and [Decisions](docs/decisions.m
 
 See the [Setup guide](docs/setup.md) to set up the realms. It comes with example realm files.
 
+See [Security](docs/security.md) for the security model and its limits.
+
 ## Status
 
 There is no release yet. The [open issues](https://github.com/exoego/keycloak-cross-realm-login/issues) show what is planned.

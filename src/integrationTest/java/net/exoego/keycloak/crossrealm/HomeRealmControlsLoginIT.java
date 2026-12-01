@@ -317,6 +317,21 @@ class HomeRealmControlsLoginIT {
         }
     }
 
+    @Test
+    void anAdministratorOfTheEntryRealmLogsInAsAHomeUserWithNoPasswordAndNoChangeOfAFlow() throws Exception {
+        try (TempRealm home = brokeredHome(); Browser browser = new Browser()) {
+            String userId = addUser(home);
+            entry.addUserAttributeMapper(CLIENT, "home_realm", "home_realm");
+
+            browser.impersonate(entry.name(), proxyId(entry.name(), home.id(), userId));
+            IdToken entryToken = browser.exchange(entry.name(), CLIENT, browser.visit(entry.name(), CLIENT).code());
+            LoginResult result = browser.goThroughBroker(home.name(), HOME_CLIENT, ALIAS);
+
+            assertEquals(home.name(), entryToken.claims().get("home_realm"));
+            assertEquals(userId, browser.exchange(home.name(), HOME_CLIENT, result.code()).subject());
+        }
+    }
+
     private String addUser(TempRealm home) {
         String userId = home.addUser(username, PASSWORD, true);
         home.setName(userId, "Home", "User");
