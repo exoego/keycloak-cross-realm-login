@@ -3,12 +3,15 @@ package net.exoego.keycloak.crossrealm;
 import java.util.Optional;
 
 import org.keycloak.authentication.AuthenticationFlowContext;
+import org.keycloak.broker.oidc.OIDCIdentityProvider;
 import org.keycloak.broker.provider.BrokeredIdentityContext;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.RealmModel;
 import org.keycloak.models.UserSessionModel;
 import org.keycloak.models.credential.PasswordCredentialModel;
 import org.keycloak.models.credential.WebAuthnCredentialModel;
+import org.keycloak.representations.AccessTokenResponse;
+import org.keycloak.representations.IDToken;
 import org.keycloak.services.managers.AuthenticationManager;
 
 final class EntrySession {
@@ -36,6 +39,18 @@ final class EntrySession {
                 .flatMap(parsed -> CrossRealmComponents.realmIdOf(session, parsed.componentId()))
                 .map(realmId -> session.realms().getRealm(realmId))
                 .map(entryRealm -> new EntrySession(session, entryRealm, brokerContext));
+    }
+
+    boolean isSentByEntryRealm() {
+        if (!(brokerContext.getContextData().get(OIDCIdentityProvider.FEDERATED_ACCESS_TOKEN_RESPONSE)
+                instanceof AccessTokenResponse response)) {
+            return false;
+        }
+        return Optional.ofNullable(response.getIdToken())
+                .map(idToken -> HomeRealmContext.call(session, realm, () -> session.tokens().decode(idToken, IDToken.class)))
+                .map(IDToken::getSubject)
+                .filter(subject::equals)
+                .isPresent();
     }
 
     static void succeed(AuthenticationFlowContext context, Optional<String> credentialType) {

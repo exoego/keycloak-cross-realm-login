@@ -201,9 +201,7 @@ The files are [example-clinic-a-realm.json](example/example-clinic-a-realm.json)
 Add an identity provider of the type OpenID Connect v1.0 with the alias `entry`.
 Do not use OAuth v2 or SAML.
 The extension reads the session ID of the entry realm only from the OpenID Connect type.
-With another type, the login ends on the error page "Unexpected error", and the log says that the provider is not of type OpenID Connect.
-The login ends the same way when the provider sends no session ID, and the log says so.
-The entry realm always sends it.
+With another type, the login ends on the error page "Unexpected error", and the log says that the provider is not the entry realm or not of type OpenID Connect.
 
 The provider needs three URLs of the entry realm.
 
@@ -237,7 +235,7 @@ It creates no user and asks nothing.
 The standard flow "first broker login" does not follow these rules.
 It asks the person on the page "Account already exists" and can link an account in ways that the extension does not check.
 So the provider must not use it.
-Give the flow of the extension to no other identity provider. See [Security](security.md#what-the-home-realm-trusts).
+The flow refuses a login when the ID token is not signed by the entry realm, so another identity provider cannot use it to log in as a user. See [Security](security.md#what-the-home-realm-trusts).
 
 ### Post broker login flow
 

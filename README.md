@@ -99,7 +99,7 @@ It removes the session of the entry realm in each broker login through this iden
 It also removes the offline session with the same ID.
 It removes sessions only when the subject names a user of this home realm.
 It refuses the login when the identity from the entry realm names another user than the one being logged in, for example after a user linked another identity from the account console.
-It trusts the subject and the session ID that the identity provider sends, so use this flow only for the identity provider of the entry realm.
+It refuses the login when the ID token of the identity provider is not signed by the realm that owns the user storage of the subject.
 The session of the entry realm stays in these cases.
 
 - The home realm refuses the login before the post login flow, for example in the first broker login flow.

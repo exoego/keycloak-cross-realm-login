@@ -344,3 +344,25 @@ Other choices.
 What this gives up.
 
 - A server where each realm has its own administrators cannot use the extension safely. The right to manage users in one realm is enough for the attack. It works with a username, and with an email that the administrator marks as verified.
+
+## How the extension tells the entry realm
+
+Decided in [#78](https://github.com/exoego/keycloak-cross-realm-login/issues/78).
+
+The extension accepts a login only when the ID token that the identity provider sent is signed with a key of the realm that owns the component in the subject. It checks this with the keys of that realm, and the subject of the token must be the subject of the login. The check is made in the step "Cross Realm Link" and in the step "Cross Realm Session Cleanup".
+
+Reasons.
+
+- The component ID and the user ID are in tokens, so any identity provider can send a subject that names a user of a home realm. The signature is the only thing that such a provider cannot forge.
+- The check does not depend on the settings of the identity provider, such as the issuer or the switch for the signature check.
+- The check does not depend on host names, so different URLs for the front channel and the back channel cannot break it.
+- Keycloak itself refuses an ID token that is expired or that was made for another client. So a token that the entry realm signed for one client cannot be sent again through another provider.
+- An ID token of the entry realm always has a session ID. So the cleanup needs no check for a missing one.
+
+Other choices.
+
+- Comparing the issuer string was not chosen. The issuer depends on the host name that the entry realm is reached by, and on the settings of the identity provider. A wrong setup or another provider can send any string.
+
+What this gives up.
+
+- The identity provider must be of type OpenID Connect and must send an ID token. Another type cannot log in.
