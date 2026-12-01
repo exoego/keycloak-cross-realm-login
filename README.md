@@ -278,14 +278,15 @@ The entry realm answers as for an unknown identifier.
 ## Configuration
 
 The extension has its own SPI, `cross-realm-login`, with one provider, `default`.
-It has one setting.
+It has two settings.
 
 | Setting | Meaning |
 |---|---|
 | `excluded-realm-ids` | IDs of realms that are never searched, separated by commas. Blank entries are ignored. |
+| `max-candidates` | The most candidates that one identifier can have. The default is 10. |
 
 The lookup searches every enabled realm.
-It skips the `master` realm, the entry realm, and the realms of this setting.
+It skips the `master` realm, the entry realm, and the realms of `excluded-realm-ids`.
 
 ```sh
 --spi-cross-realm-login--default--excluded-realm-ids=5f0c3a52-8b1e-4d2a-9c47-2e6d1b0a7f31,9a1d7c3e-4b62-4f0a-8e15-6c2b9d0f3a74
@@ -303,6 +304,20 @@ The check runs only at startup.
 The commands `import`, `export`, and `bootstrap-admin` of `kc.sh` start Keycloak too, so they log the same warning.
 A realm that is created later with that ID is excluded from then on.
 The warning of the earlier start stays in the log, and the next start with the realm present has none.
+
+One identifier can have candidates in several realms.
+When it has more candidates than `max-candidates`, the login fails.
+No password is checked, and no home realm counts a failure.
+The page is the same as for a wrong password.
+Keycloak logs a warning with the number of candidates.
+The warning names no realm and no identifier.
+The reset of the password sends no mail then.
+A value that is not a whole number of 1 or more stops Keycloak from starting.
+
+```sh
+--spi-cross-realm-login--default--max-candidates=10
+KC_SPI_CROSS_REALM_LOGIN__DEFAULT__MAX_CANDIDATES=10
+```
 
 The lookup reads the Keycloak database. A user of a user federation, for example LDAP, is a candidate once Keycloak imported it. See [Users of a user federation](docs/security.md#users-of-a-user-federation) for the limits.
 

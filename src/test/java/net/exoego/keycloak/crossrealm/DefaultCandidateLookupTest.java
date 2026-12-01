@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class DefaultCandidateLookupTest {
 
-    private final DefaultCandidateLookup lookup = new DefaultCandidateLookup(null, Settings.of(null));
+    private final DefaultCandidateLookup lookup = new DefaultCandidateLookup(null, Settings.of(null, null));
 
     @Test
     void failsWithoutAnEntryRealm() {

@@ -61,7 +61,7 @@ A failed passkey writes an event and counts no failure, as the [README](../READM
 | Who | What they can do |
 |---|---|
 | A caller who is not logged in | Send logins and reset requests. The extension has no rate limit. |
-| The operator of the server | Everything. The server setting `excluded-realm-ids` and the jar are theirs. |
+| The operator of the server | Everything. The server settings `excluded-realm-ids` and `max-candidates` and the jar are theirs. |
 | An administrator of the entry realm | Log in as any home user. See below. |
 | An administrator of a home realm | Set the email and the verified flag of the users of the realm. See "Claims of the entry token". Make users that collide with users of other realms. |
 | Anyone who can create a realm | Add users that the entry realm searches, at once. See "Which realms are searched". |
@@ -264,6 +264,8 @@ See "How much one failed login can do across realms" in [Decisions](decisions.md
   Every other candidate with a wrong password then counts a failure.
 - A home realm with brute force protection off counts nothing.
   Nothing then limits the passwords that a caller can try at the entry realm for a user of that realm.
+- An identifier with more candidates than `max-candidates` counts no failure in any realm.
+  The page is the same as for a wrong password.
 - A failed passkey counts no failure.
 
 The extension has no rate limit.
@@ -349,9 +351,9 @@ A request costs these hash checks.
 - Choosing a realm on the chooser page costs no hash.
 
 So a request costs as many hashes as the identifier has candidates with a password.
-Nothing limits this number today.
-[#53](https://github.com/exoego/keycloak-cross-realm-login/issues/53) is the work to limit it.
-Until then, keep identifiers from colliding across realms with the username pattern in the [Setup guide](setup.md#username-pattern).
+The server setting `max-candidates` limits this number, 10 by default.
+An identifier with more candidates costs one dummy hash.
+Keep identifiers from colliding across realms with the username pattern in the [Setup guide](setup.md#username-pattern).
 
 A caller who is not logged in can cause this cost.
 Keycloak lets only as many Argon2 hashes run at once as there are CPU cores by default.

@@ -96,7 +96,7 @@ Reasons.
 
 ## How much one failed login can do across realms
 
-Decided in [#39](https://github.com/exoego/keycloak-cross-realm-login/issues/39). Not built yet.
+Decided in [#39](https://github.com/exoego/keycloak-cross-realm-login/issues/39).
 
 One request at the entry realm reaches every home realm with a candidate. A direct login reaches one realm. So one request can count failures for several users and run several password hash checks.
 
@@ -106,9 +106,12 @@ The extension limits the number of candidates of one request.
 --spi-cross-realm-login--default--max-candidates=10
 ```
 
-The default is 10. When an identifier has more candidates, the login fails.
+The default is 10. A value that is not a whole number of 1 or more stops Keycloak from starting. The message names the setting.
+
+The lookup counts the candidates before it loads any user. So an identifier with many candidates costs no more than one with few. When an identifier has more candidates, the lookup returns none. The login then fails like a login with an unknown identifier.
 
 - No password is checked. One dummy hash runs, as for an unknown identifier.
+- The reset of the password sends no mail, as for an unknown identifier. The page is the same.
 - The page is the same as for a wrong password.
 - No failure is counted in any home realm.
 - A warning in the log says how many candidates there were. It names no realm and no identifier.

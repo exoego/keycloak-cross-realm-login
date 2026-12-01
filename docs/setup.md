@@ -272,7 +272,7 @@ The organization part must differ between the realms.
 When two realms accept the same username, one identifier has two candidates.
 Each candidate is checked, and a wrong password counts a failure in every candidate realm.
 When the password matches in both, the person must choose a realm.
-So a clash costs failed logins and one more page. A limit on the number of candidates is decided and not built yet. See "How much one failed login can do across realms" in [Decisions](decisions.md#how-much-one-failed-login-can-do-across-realms).
+So a clash costs failed logins and one more page. The server setting `max-candidates` limits the number of candidates of one identifier, 10 by default. See "How much one failed login can do across realms" in [Decisions](decisions.md#how-much-one-failed-login-can-do-across-realms).
 
 Keep these points in mind.
 
