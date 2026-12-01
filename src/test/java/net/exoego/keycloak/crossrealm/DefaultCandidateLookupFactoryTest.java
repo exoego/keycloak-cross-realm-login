@@ -57,16 +57,4 @@ class DefaultCandidateLookupFactoryTest {
 
         assertDoesNotThrow(() -> listeners.get(0).onEvent(new PostMigrationEvent(sessions)));
     }
-
-    @Test
-    void showsTheHiddenCharactersOfAnEntry() {
-        assertEquals("5f0c<U+200B>", DefaultCandidateLookupFactory.visible("5f0c\u200b"));
-        assertEquals("a<U+00A0>b<U+000A>", DefaultCandidateLookupFactory.visible("a\u00a0b\n"));
-    }
-
-    @Test
-    void keepsTheVisibleCharactersOfAnEntry() {
-        assertEquals("home a", DefaultCandidateLookupFactory.visible("home a"));
-        assertEquals("\u30db\u30fc\u30e0", DefaultCandidateLookupFactory.visible("\u30db\u30fc\u30e0"));
-    }
 }

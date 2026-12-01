@@ -1,7 +1,6 @@
 package net.exoego.keycloak.crossrealm;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 import org.jboss.logging.Logger;
 import org.keycloak.Config;
@@ -51,19 +50,9 @@ public class DefaultCandidateLookupFactory implements CandidateLookupFactory {
     private void warnAboutUnknownRealms(KeycloakSession session) {
         for (String id : settings.excludedRealmIds()) {
             if (session.realms().getRealm(id) == null) {
-                LOG.warnf("The entry \"%s\" of excluded-realm-ids matches no realm. The setting takes realm IDs and not realm names.", visible(id));
+                LOG.warnf("The entry \"%s\" of excluded-realm-ids matches no realm. The setting takes realm IDs and not realm names.", id);
             }
         }
-    }
-
-    static String visible(String entry) {
-        return entry.codePoints()
-                .mapToObj(c -> isHidden(c) ? String.format("<U+%04X>", c) : Character.toString(c))
-                .collect(Collectors.joining());
-    }
-
-    private static boolean isHidden(int c) {
-        return c != ' ' && (Character.isISOControl(c) || Character.isSpaceChar(c) || Character.getType(c) == Character.FORMAT);
     }
 
     @Override
