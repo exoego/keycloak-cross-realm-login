@@ -391,3 +391,22 @@ What this gives up.
 - The extension keeps a copy of a Keycloak template up to date.
 - Passkeys that exist keep their name.
 - A theme that does not extend `keycloak.v2` has to copy the line itself.
+
+## Which realms can be an entry realm
+
+Decided in [#79](https://github.com/exoego/keycloak-cross-realm-login/issues/79).
+
+Any realm can be an entry realm. A realm becomes one when it gets the user storage `cross-realm-users` and the step "Cross Realm Password". No server setting names the realms that may do this.
+
+Reasons.
+
+- Only someone who manages a realm can add the user storage and the step. The operator of the server manages every realm. See "Who manages the realms".
+- A setting would guard against an administrator of one realm who makes that realm a second entry realm. The extension does not defend against such an administrator in other places either.
+
+Other choices.
+
+- A server setting that names the entry realms was not chosen. It is one more setting to keep right, for a case that the premise rules out.
+
+What this gives up.
+
+- Someone who can manage one realm can make it an entry realm. That realm shows the username, the email, and the name of users of other realms to its administrators who know the user IDs. Its login page checks passwords of users of every other realm. Its administrators can impersonate the proxy user of such a user, and the token belongs to their own realm, so no home realm accepts it.

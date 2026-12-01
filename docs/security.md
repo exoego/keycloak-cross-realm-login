@@ -138,7 +138,8 @@ The home realm does not check these things.
   Any realm can use the user storage and the password step.
   An administrator of one realm can make it a second entry realm.
   That realm shows the username, the email, and the name of users of other realms to its administrators who know the user IDs, and its login page checks passwords of users of every other realm.
-  [#79](https://github.com/exoego/keycloak-cross-realm-login/issues/79) plans a server setting for this.
+  No setting limits this. Only the operator of the server manages realms.
+  See "Which realms can be an entry realm" in [Decisions](decisions.md#which-realms-can-be-an-entry-realm).
 - That a second factor was set up.
   A rule that lives only in the browser flow of the home realm does not run after the entry realm.
   Nothing warns when a home realm that asks for a second factor in its browser flow has none in its post broker login flow.
