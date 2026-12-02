@@ -458,14 +458,18 @@ abstract class TempRealmBase implements AutoCloseable {
     }
 
     final String addLdapFederation(LdapDirectory.Users users) {
+        return addLdapFederation(users, LdapDirectory.ADMIN_DN, LdapDirectory.ADMIN_PASSWORD);
+    }
+
+    final String addLdapFederation(LdapDirectory.Users users, String bindDn, String bindCredential) {
         MultivaluedHashMap<String, String> config = new MultivaluedHashMap<>();
         config.putSingle("vendor", "other");
         config.putSingle("connectionUrl", users.url());
         config.putSingle("connectionTimeout", "2000");
         config.putSingle("readTimeout", "2000");
         config.putSingle("authType", "simple");
-        config.putSingle("bindDn", LdapDirectory.ADMIN_DN);
-        config.putSingle("bindCredential", LdapDirectory.ADMIN_PASSWORD);
+        config.putSingle("bindDn", bindDn);
+        config.putSingle("bindCredential", bindCredential);
         config.putSingle("usersDn", users.dn());
         config.putSingle("usernameLDAPAttribute", "uid");
         config.putSingle("rdnLDAPAttribute", "uid");

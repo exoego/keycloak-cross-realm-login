@@ -42,6 +42,17 @@ final class LdapDirectory implements AutoCloseable {
         return "ldap://host.testcontainers.internal:" + port;
     }
 
+    String addBindUser(String password) {
+        String dn = "cn=bind-" + UUID.randomUUID() + "," + BASE_DN;
+        try {
+            server.add("dn: " + dn, "objectClass: top", "objectClass: inetOrgPerson", "cn: bind", "sn: bind",
+                    "userPassword: " + password);
+        } catch (LDAPException | LDIFException e) {
+            throw new IllegalStateException(e);
+        }
+        return dn;
+    }
+
     Users newUsers() {
         String unit = "u" + UUID.randomUUID();
         try {

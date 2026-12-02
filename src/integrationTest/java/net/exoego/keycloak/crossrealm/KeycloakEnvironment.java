@@ -12,6 +12,7 @@ import org.keycloak.admin.client.KeycloakBuilder;
 import org.keycloak.admin.client.spi.ResteasyClientClassicProvider;
 import org.testcontainers.Testcontainers;
 import org.testcontainers.containers.Network;
+import org.testcontainers.images.builder.Transferable;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 final class KeycloakEnvironment {
@@ -22,6 +23,7 @@ final class KeycloakEnvironment {
     static final String UNKNOWN_EXCLUDED_ENTRY = "no-such-realm-id";
     static final String ENTRY_WITH_A_TAB = "no-such\trealm";
     static final int MAX_CANDIDATES = 5;
+    static final String VAULT_DIR = "/opt/keycloak/vault";
     static final String INTERNAL_URL = "http://localhost:8080";
     static final String KEYCLOAK_VERSION = System.getProperty("keycloak.version");
 
@@ -53,6 +55,9 @@ final class KeycloakEnvironment {
             .withEnv("KC_SPI_CROSS_REALM_LOGIN__DEFAULT__MAX_CANDIDATES", String.valueOf(MAX_CANDIDATES))
             .withEnv("KC_SPI_PASSWORD_HASHING__ARGON2__ITERATIONS", "1")
             .withEnv("KC_SPI_PASSWORD_HASHING__ARGON2__MEMORY", "1024")
+            .withCopyToContainer(Transferable.of("", 0644), VAULT_DIR + "/.keep")
+            .withEnv("KC_VAULT", "file")
+            .withEnv("KC_VAULT_DIR", VAULT_DIR)
             .withEnv("KC_DB", "postgres")
             .withEnv("KC_DB_URL", "jdbc:postgresql://postgres:5432/keycloak")
             .withEnv("KC_DB_USERNAME", "keycloak")
