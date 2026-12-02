@@ -239,9 +239,13 @@ These are the limits.
    A slow federation of a later candidate keeps the earlier candidates locked, and their direct logins wait.
    Short timeouts bound the wait.
 5. Two home realms can keep the LDAP bind password as a vault reference, and one identifier can be in both realms.
-   Then the second realm gets the secret of the first, and its login fails.
-   Keep the bind password out of the vault in home realms until [#91](https://github.com/exoego/keycloak-cross-realm-login/issues/91) is done.
-   This limit was found by reading the code and is not tested.
+   Then one realm gets the secret of the other, and the login of its user fails.
+   Keycloak picks the realm of the vault once for each request.
+   Each realm alone reads its own secret.
+   Keep the bind password out of the vault in home realms, or do not use the same identifier in two of them.
+   The same holds for any other vault reference that a home realm reads during a login at the entry realm.
+   Only the bind password is tested.
+   See "Whether each home realm gets its own session" in [Decisions](decisions.md#whether-each-home-realm-gets-its-own-session).
 
 A check that fails because the federation does not answer does not count as a failed login.
 So a user of the directory does not reach the brute force limit while the directory is down.

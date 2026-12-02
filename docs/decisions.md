@@ -75,7 +75,7 @@ Reasons.
 Other choices.
 
 - Leaving federated users out was not chosen. They would have to log in at the home realm directly.
-- A new session for each home realm was not chosen now. It is a design change, tracked in [#91](https://github.com/exoego/keycloak-cross-realm-login/issues/91).
+- A new session for each home realm was not chosen. See "Whether each home realm gets its own session".
 
 What this gives up.
 
@@ -410,3 +410,24 @@ Other choices.
 What this gives up.
 
 - Someone who can manage one realm can make it an entry realm. That realm shows the username, the email, and the name of users of other realms to its administrators who know the user IDs. Its login page checks passwords of users of every other realm. Its administrators can impersonate the proxy user of such a user, and the token belongs to their own realm, so no home realm accepts it.
+
+## Whether each home realm gets its own session
+
+Decided in [#91](https://github.com/exoego/keycloak-cross-realm-login/issues/91).
+
+The extension checks every home realm in the session of the request. A home realm does not get a session of its own.
+
+Reasons.
+
+- One problem is known. Keycloak builds the reader of the vault once for each session, and the reader keeps the realm it was built with. When one request reads vault references of two home realms, the second realm gets the secret of the first.
+- It happens only when a home realm uses the vault and one identifier is in two home realms.
+- No other provider that keeps the realm like this was found in the code of Keycloak.
+
+Other choices.
+
+- A new session for each home realm was not chosen. The loading of users, the events, the brute force protection, and the transactions would all change, and each candidate would take one more database connection.
+- A vault provider of the extension that reads the realm on each call was not chosen. The operator would have to replace the vault of the whole server with it.
+
+What this gives up.
+
+- A home realm that shares an identifier with another home realm cannot keep a secret in the vault. See limit 5 in [Users of a user federation](security.md#users-of-a-user-federation).
