@@ -209,6 +209,31 @@ The lookup reads the database. It does not ask the realm providers of Keycloak.
   A user is a candidate by username, or by a verified email in a realm that allows login with email.
   Two users with one email address in one realm do not match by email.
 
+## The staff realm
+
+A staff realm lets staff enter several home realms. See [Staff who enter several home realms](setup.md#staff-who-enter-several-home-realms).
+It is a key to every home realm that trusts it.
+Whoever logs in to the staff realm as a staff user can enter all these home realms.
+The extension does not limit this.
+
+- Require a strong second factor or a passkey in the staff realm.
+  The second factor of staff is asked in the staff realm.
+  The staff provider of a home realm uses the standard first broker login flow, and the check of "Cross Realm Session Cleanup" for a missing second factor does not run for it.
+  The tests do not cover the second factor of the staff realm.
+- Disabling the staff user in the staff realm stops its logins at the home realms.
+  The tests do not cover this.
+  A session that already exists lasts until it ends.
+- The users that the staff logins created in the home realms stay.
+  They are linked to the staff user and have no password.
+  They need their own cleanup.
+- The standard first broker login flow can link the staff login to an existing user of the home realm.
+  This happens when the staff user has the same username or email as that user.
+  Keycloak then asks on the page "Account already exists".
+  The tests do not cover this.
+  Do not give a staff user the username or the email of a home user.
+- The staff realm stays in `excluded-realm-ids`.
+  Then no login at the entry realm checks a staff password.
+
 ## Where the password goes
 
 The password that a caller types is checked against every candidate that has a password and is not locked out.
