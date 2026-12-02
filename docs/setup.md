@@ -308,6 +308,54 @@ The example does not require an email.
 
 Add a public client with the same client ID as in the entry realm, `example-app`, and the same redirect URI.
 
+## Staff who enter several home realms
+
+Some people must enter several home realms, for example the operator.
+The standard identity brokering of Keycloak does this next to the extension.
+The extension adds no code for it.
+
+1. Make a *staff realm*. It holds the staff users and their credentials. An external identity provider can play this part.
+2. Put the staff realm in `excluded-realm-ids`. See [Configuration](../README.md#configuration).
+3. In the staff realm, add a confidential client for each home realm, or one client with the redirect URI of each home realm. The redirect URI is `<home realm URL>/broker/<alias>/endpoint`.
+4. In each home realm, add a second identity provider of the type OpenID Connect v1.0 that points at the staff realm. Give it its own alias, for example `staff`. It is separate from the provider `entry`.
+5. Set the standard flow "first broker login" as the first login flow of the staff provider. It needs no step of this extension. It needs no post login flow of this extension either.
+6. Set up the client of the application in the home realm as usual.
+
+A staff user starts the login at the home realm and adds `kc_idp_hint=staff` to the authorization request.
+The staff alias is the value.
+The entry login page does not know this path.
+So the client must offer the way in, for example with a link for staff.
+
+The session of the staff realm stays in the browser.
+One login reaches every home realm.
+The second home realm shows no login page.
+
+The first login of a staff user creates a user in the home realm, linked to the staff user.
+The user keeps the username of the staff user.
+The home realm applies its own user profile to the new user.
+A staff user without an email, a first name, or a last name can get the page "Update Account Information" in the home realm.
+The new user has no password, so it cannot log in at the entry realm.
+It is still a candidate for its username, so it counts for `max-candidates` of the same identifier. The lookup reads no credential, and the tests do not cover this part.
+
+The staff realm belongs in `excluded-realm-ids` for these reasons.
+
+- It is not a tenant. It has no client of the application, so a login at the entry realm that names it leads nowhere.
+- The entry page never checks a staff password. A wrong password typed there counts no failure in the staff realm.
+- Staff identifiers add no candidates for `max-candidates`.
+
+The second factor of staff is asked in the staff realm.
+The check of "Cross Realm Session Cleanup" for a missing second factor lives in the cleanup step, so it does not run for the staff provider.
+
+The tests cover these parts.
+
+- A staff login with `kc_idp_hint`.
+- A login of a home user through the entry realm in the same home realm.
+- One staff login that reaches a second home realm with no login page.
+- The rejection of the linked user at the entry realm.
+
+They do not cover the second factor of the staff realm, a disabled staff user, or the page "Account already exists".
+See [Security](security.md#the-staff-realm) for the risks.
+
 ## Try the example
 
 You need Docker, Java 21, and a checkout of this repository.

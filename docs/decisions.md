@@ -456,3 +456,26 @@ What this gives up.
 
 - The check does not catch a step of another extension that does not name its kind. It does not catch a second factor step in the post broker login flow that is under a condition that never holds. It does not catch a home realm whose identity provider has no post broker login flow or no cleanup step. It does not catch a browser flow that a client overrides.
 - A realm that wants a second factor only in the browser flow must turn the check off.
+
+## How staff enter several home realms
+
+Decided in [#104](https://github.com/exoego/keycloak-cross-realm-login/issues/104).
+
+Staff use the standard identity brokering of Keycloak. A staff realm holds the staff users. Each home realm has a second identity provider that points at the staff realm and uses the standard first broker login flow. The extension adds no code for it. The staff realm is in `excluded-realm-ids`, so the entry realm does not search it.
+
+Reasons.
+
+- The standard identity brokering already does the job. A staff user logs in at the home realm with `kc_idp_hint`, and the session of the staff realm is reused for the next home realm.
+- The extension does not have to know the staff. The staff provider needs no step of the extension.
+- The security model has no user that can enter every realm, and this choice adds none.
+
+Other choices.
+
+- A user in each home realm that logs in at the entry realm works today. It was not chosen. Each realm needs its own password or passkey, each realm needs its own login, and the user counts against `max-candidates`.
+- A user of the extension that can enter every realm was not chosen. It is new code and a new power that the security model does not have.
+
+What this gives up.
+
+- The staff realm is a key to every home realm that trusts it.
+- The entry login page does not offer this path. The client must offer it.
+- The first staff login creates a user in each home realm. These users stay when the staff user is disabled.
