@@ -315,7 +315,7 @@ The standard identity brokering of Keycloak does this next to the extension.
 The extension adds no code for it.
 
 1. Make a *staff realm*. It holds the staff users and their credentials. An external identity provider can play this part.
-2. Put the staff realm in `excluded-realm-ids`. See [Configuration](../README.md#configuration).
+2. Pick one of the two choices below for the staff realm.
 3. In the staff realm, add a confidential client for each home realm, or one client with the redirect URI of each home realm. The redirect URI is `<home realm URL>/broker/<alias>/endpoint`.
 4. In each home realm, add a second identity provider of the type OpenID Connect v1.0 that points at the staff realm. Give it its own alias, for example `staff`. It is separate from the provider `entry`.
 5. Set the standard flow "first broker login" as the first login flow of the staff provider. It needs no step of this extension. It needs no post login flow of this extension either.
@@ -335,23 +335,68 @@ The user keeps the username of the staff user.
 The home realm applies its own user profile to the new user.
 A staff user without an email, a first name, or a last name can get the page "Update Account Information" in the home realm.
 The new user has no password, so it cannot log in at the entry realm.
-It is still a candidate for its username, so it counts for `max-candidates` of the same identifier. The lookup reads no credential, and the tests do not cover this part.
 
-The staff realm belongs in `excluded-realm-ids` for these reasons.
+### Choice 1: the staff realm is excluded
+
+Put the staff realm in `excluded-realm-ids`. See [Configuration](../README.md#configuration).
+The entry realm never searches it.
 
 - It is not a tenant. It has no client of the application, so a login at the entry realm that names it leads nowhere.
 - The entry page never checks a staff password. A wrong password typed there counts no failure in the staff realm.
-- Staff identifiers add no candidates for `max-candidates`.
+- The users that staff logins created in the home realms are candidates for their username, but they have no password. A staff login at the entry realm is rejected, and the test shows it.
 
 The second factor of staff is asked in the staff realm.
 The check of "Cross Realm Session Cleanup" for a missing second factor lives in the cleanup step, so it does not run for the staff provider.
+
+### Choice 2: the entry realm searches the staff realm
+
+Do not put the staff realm in `excluded-realm-ids`.
+The entry realm then treats it like any home realm.
+
+1. Set up the staff realm as a home realm. It has the identity provider `entry`, the first login flow with "Cross Realm Link", and the post login flow with "Cross Realm Session Cleanup" and the second factor subflow.
+2. Set up the staff realm also as the provider `staff` of the other home realms, as in the steps above.
+
+Staff log in on the entry page like everyone else.
+They land in the staff realm.
+Then they enter a home realm through the provider `staff` with no second login page, because the staff realm has a session.
+The client still must let staff pick the home realm and send `kc_idp_hint=staff`.
+The entry page alone does not lead from the staff realm to another home realm.
+
+The users that staff logins created in the home realms count for `max-candidates`.
+They have no password, but the lookup still finds them by their username.
+The staff user in the staff realm counts too.
+With `max-candidates` of 5, a staff user can enter 4 home realms and still log in at the entry realm.
+After 6 home realms the identifier has 7 candidates, and the login fails like a wrong password.
+The tests show both.
+
+The way around it has two parts.
+
+- In the provider `staff` of each home realm, add the mapper "Username Template Importer" with a template like `staff.${CLAIM.preferred_username}`. The created user gets another username, so the staff username finds only the staff realm.
+- Keep "Trust Email" off in the provider `staff`. The created user then has an unverified email, so an email login at the entry realm does not find it.
+
+The tests show that a staff user with this setup still logs in at the entry realm after entering more home realms than `max-candidates`.
+The login by username works, and so does the login by email.
+A setup with "Trust Email" on is not tested.
+
+A wrong password typed for the staff identifier counts a failure for the staff user in the staff realm.
+It counts no failure for the users that the staff login created in the home realms.
+The test checks one home realm.
+
+### Which one to pick
+
+- Pick choice 1 when the login page of the staff realm must not be reachable from the entry page. An example is a staff realm limited to an internal network.
+- Pick choice 2 when you want one entry page for everyone.
 
 The tests cover these parts.
 
 - A staff login with `kc_idp_hint`.
 - A login of a home user through the entry realm in the same home realm.
 - One staff login that reaches a second home realm with no login page.
-- The rejection of the linked user at the entry realm.
+- The rejection of the linked user at the entry realm, with the staff realm excluded.
+- With the searched staff realm, a staff login at the entry realm and then a home realm with no login page.
+- With the searched staff realm, the limit of `max-candidates` that rejects the staff user.
+- With the searched staff realm, the mapper that keeps the staff user logging in after more home realms than `max-candidates`, by username and by email.
+- With the searched staff realm, the failure count of a wrong password.
 
 They do not cover the second factor of the staff realm, a disabled staff user, or the page "Account already exists".
 See [Security](security.md#the-staff-realm) for the risks.

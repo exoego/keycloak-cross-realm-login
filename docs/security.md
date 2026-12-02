@@ -231,8 +231,12 @@ The extension does not limit this.
   Keycloak then asks on the page "Account already exists".
   The tests do not cover this.
   Do not give a staff user the username or the email of a home user.
-- The staff realm stays in `excluded-realm-ids`.
-  Then no login at the entry realm checks a staff password.
+- The staff realm is either in `excluded-realm-ids` or searched by the entry realm.
+  If it is excluded, no login at the entry realm checks a staff password.
+  If the entry realm searches it, the entry page checks staff passwords like any other password.
+  The brute force protection of the staff realm then applies to them.
+  The second factor of the staff realm is asked in its post login flow.
+  The tests do not cover this second factor.
 
 ## Where the password goes
 
