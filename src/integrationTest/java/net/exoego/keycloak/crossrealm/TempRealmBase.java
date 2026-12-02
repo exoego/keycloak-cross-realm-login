@@ -9,9 +9,11 @@ import java.util.UUID;
 import jakarta.ws.rs.core.Response;
 
 import org.keycloak.admin.client.CreatedResponseUtil;
+import org.keycloak.admin.client.resource.AuthenticationManagementResource;
 import org.keycloak.admin.client.resource.RealmResource;
 import org.keycloak.representations.idm.AuthenticationExecutionInfoRepresentation;
 import org.keycloak.representations.idm.AuthenticationFlowRepresentation;
+import org.keycloak.representations.idm.AuthenticatorConfigRepresentation;
 import org.keycloak.common.util.MultivaluedHashMap;
 import org.keycloak.representations.idm.ClientRepresentation;
 import org.keycloak.representations.idm.ComponentRepresentation;
@@ -157,7 +159,63 @@ abstract class TempRealmBase implements AutoCloseable {
     }
 
     final void addPostBrokerLoginFlow(String alias, String authenticator, int times) {
+        addPostBrokerLoginFlowWithoutOtp(alias, authenticator, times);
+        addOtpSubflow(alias, false);
+    }
+
+    final void addPostBrokerLoginFlowWithoutOtp(String alias, String authenticator, int times) {
         addFlow(alias, Collections.nCopies(times, authenticator).toArray(String[]::new));
+    }
+
+    final void addOtpSubflow(String flowAlias, boolean skipForPasskey) {
+        String subflow = flowAlias + "-otp";
+        AuthenticationManagementResource flows = realm.flows();
+        flows.addExecutionFlow(flowAlias,
+                Map.of("alias", subflow, "type", "basic-flow", "provider", "basic-flow", "description", ""));
+        flows.addExecution(subflow, Map.of("provider", "conditional-user-configured"));
+        if (skipForPasskey) {
+            flows.addExecution(subflow, Map.of("provider", "conditional-credential"));
+        }
+        flows.addExecution(subflow, Map.of("provider", "auth-otp-form"));
+        for (AuthenticationExecutionInfoRepresentation execution : flows.getExecutions(flowAlias)) {
+            if (subflow.equals(execution.getDisplayName())) {
+                execution.setRequirement("CONDITIONAL");
+                flows.updateExecutions(flowAlias, execution);
+            }
+        }
+        for (AuthenticationExecutionInfoRepresentation execution : flows.getExecutions(subflow)) {
+            execution.setRequirement("REQUIRED");
+            flows.updateExecutions(subflow, execution);
+            if ("conditional-credential".equals(execution.getProviderId())) {
+                AuthenticatorConfigRepresentation config = new AuthenticatorConfigRepresentation();
+                config.setAlias("not-a-passkey-" + UUID.randomUUID());
+                config.setConfig(Map.of("credentials", "webauthn-passwordless", "included", "false"));
+                try (Response response = flows.newExecutionConfig(execution.getId(), config)) {
+                    assertEquals(201, response.getStatus(), response.readEntity(String.class));
+                }
+            }
+        }
+    }
+
+    final void turnOffSecondFactorCheck(String flowAlias) {
+        AuthenticatorConfigRepresentation config = new AuthenticatorConfigRepresentation();
+        config.setAlias("no-second-factor-check-" + UUID.randomUUID());
+        config.setConfig(Map.of("require-second-factor-step", "false"));
+        AuthenticationExecutionInfoRepresentation cleanup = realm.flows().getExecutions(flowAlias).stream()
+                .filter(execution -> "cross-realm-session-cleanup".equals(execution.getProviderId()))
+                .findFirst().orElseThrow();
+        try (Response response = realm.flows().newExecutionConfig(cleanup.getId(), config)) {
+            assertEquals(201, response.getStatus(), response.readEntity(String.class));
+        }
+    }
+
+    final void disableBrowserFlowStep(String displayName) {
+        for (AuthenticationExecutionInfoRepresentation execution : realm.flows().getExecutions("browser")) {
+            if (displayName.equals(execution.getDisplayName())) {
+                execution.setRequirement("DISABLED");
+                realm.flows().updateExecutions("browser", execution);
+            }
+        }
     }
 
     final void setPostBrokerLoginFlow(String providerAlias, String flowAlias) {

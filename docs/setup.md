@@ -246,6 +246,8 @@ The example calls it `cross-realm-cleanup-flow`.
 This step removes the entry session.
 Without it, the login works, but the entry session stays until it expires.
 A later request at the entry realm then logs the same person in with no page.
+The step stops the login when the browser flow of the home realm has a second factor step and this flow has none.
+The setting "Require a second factor step" of the step turns this check off.
 A second factor of the home realm also belongs in this flow. See "Second factor in the home realm" in the [README](../README.md#second-factor-in-the-home-realm).
 
 ### Login theme

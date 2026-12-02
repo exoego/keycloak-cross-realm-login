@@ -35,7 +35,7 @@ abstract class SimpleAuthenticatorFactory implements AuthenticatorFactory {
     }
 
     @Override
-    public final boolean isConfigurable() {
+    public boolean isConfigurable() {
         return false;
     }
 
@@ -45,7 +45,7 @@ abstract class SimpleAuthenticatorFactory implements AuthenticatorFactory {
     }
 
     @Override
-    public final List<ProviderConfigProperty> getConfigProperties() {
+    public List<ProviderConfigProperty> getConfigProperties() {
         return List.of();
     }
 }

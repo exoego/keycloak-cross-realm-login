@@ -198,7 +198,7 @@ Reasons.
 Costs.
 
 - The user sees a page of the entry realm and then a page of the home realm.
-- The browser flow of the home realm does not run after brokering. An administrator must repeat its second factor in the post broker login flow. Nothing warns when it is missing.
+- The browser flow of the home realm does not run after brokering. An administrator must repeat its second factor in the post broker login flow. The cleanup step stops the login when it is missing. See "How a missing second factor in a home realm is noticed".
 - The entry realm names the home realm and issues its token after the first factor only.
 
 Options not taken.
@@ -431,3 +431,28 @@ Other choices.
 What this gives up.
 
 - A home realm that shares an identifier with another home realm cannot keep a secret in the vault. See limit 5 in [Users of a user federation](security.md#users-of-a-user-federation).
+
+## How a missing second factor in a home realm is noticed
+
+Decided in [#81](https://github.com/exoego/keycloak-cross-realm-login/issues/81).
+
+The step "Cross Realm Session Cleanup" stops the login when the browser flow of the home realm has a second factor step and the post broker login flow of the identity provider has none. The user sees the error page, and the log says which realm and which identity provider to fix.
+
+- A second factor step is a step that is not disabled and whose kind is OTP, WebAuthn two-factor, or recovery code. The check looks inside subflows at any depth. A disabled subflow hides its steps.
+- The setting "Require a second factor step" of the step turns the check off. It is on by default.
+
+Reasons.
+
+- The browser flow does not run after brokering. A second factor that lives only there is skipped, and the password alone logs in.
+- The default browser flow of a new realm already has an OTP step. So a home realm with a cleanup-only post broker login flow is a likely mistake and not a rare one.
+- A stopped login shows the mistake at the first login of the operator, before a user gets in without a second factor.
+
+Other choices.
+
+- A warning in the log only was not chosen. Nobody notices without reading the log.
+- A check of the user was not chosen. It needs one more step at the end of the flow, and it shows only when a user with an OTP logs in.
+
+What this gives up.
+
+- The check does not catch a step of another extension that does not name its kind. It does not catch a second factor step in the post broker login flow that is under a condition that never holds. It does not catch a home realm whose identity provider has no post broker login flow or no cleanup step. It does not catch a browser flow that a client overrides.
+- A realm that wants a second factor only in the browser flow must turn the check off.

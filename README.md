@@ -198,6 +198,11 @@ A wrong code counts as a failure in the home realm.
 It writes the event `IDENTITY_PROVIDER_POST_LOGIN_ERROR` there, not `LOGIN_ERROR`.
 The password failures reset only after the right code.
 
+The step "Cross Realm Session Cleanup" stops the login when the browser flow of the home realm has a second factor step and the post login flow has none.
+A second factor step is an OTP, WebAuthn two-factor, or recovery code step that is not disabled, at any depth of the flow.
+The step has the setting "Require a second factor step", which is on by default.
+Turn it off for a realm that wants a second factor only in its browser flow.
+
 The table covers an OTP only.
 Other second factors, such as a security key or recovery codes, need their own steps, and nothing tests them.
 
