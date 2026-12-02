@@ -5,18 +5,12 @@ import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.UUID;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
-import jakarta.ws.rs.core.Response;
-
 import org.junit.jupiter.api.Test;
-import org.keycloak.admin.client.resource.AuthenticationManagementResource;
-import org.keycloak.representations.idm.AuthenticationExecutionInfoRepresentation;
-import org.keycloak.representations.idm.AuthenticatorConfigRepresentation;
 
 import static net.exoego.keycloak.crossrealm.Logins.CLIENT;
 import static net.exoego.keycloak.crossrealm.Logins.assertRejected;
@@ -31,7 +25,6 @@ class HomeRealmSecondFactorIT {
     private static final String SETUP_CLIENT = "setup-client";
     private static final String FLOW = "cross-realm-link-flow";
     private static final String POST_FLOW = "cross-realm-post-flow";
-    private static final String OTP_FLOW = "cross-realm-otp-flow";
     private static final String PLAIN_FLOW = "plain-login-flow";
     private static final String PASSWORD = "the-password";
     private static final String WRONG = "not-the-password";
@@ -172,40 +165,11 @@ class HomeRealmSecondFactorIT {
         home.addFirstBrokerLoginFlow(FLOW, "cross-realm-link");
         entry.addConfidentialClient(clientId, secret, List.of(home.brokerEndpoint(ALIAS)));
         home.addOpenIdProvider(ALIAS, entry.name(), clientId, secret, FLOW);
-        home.addPostBrokerLoginFlow(POST_FLOW, "cross-realm-session-cleanup", 1);
-        addOtpSubflow(home, skipForPasskey);
+        home.addPostBrokerLoginFlowWithoutOtp(POST_FLOW, "cross-realm-session-cleanup", 1);
+        home.addOtpSubflow(POST_FLOW, skipForPasskey);
         home.setPostBrokerLoginFlow(ALIAS, POST_FLOW);
         home.addPublicClient(HOME_CLIENT);
         return home;
-    }
-
-    private static void addOtpSubflow(TempRealm home, boolean skipForPasskey) {
-        AuthenticationManagementResource flows = home.resource().flows();
-        flows.addExecutionFlow(POST_FLOW,
-                Map.of("alias", OTP_FLOW, "type", "basic-flow", "provider", "basic-flow", "description", ""));
-        flows.addExecution(OTP_FLOW, Map.of("provider", "conditional-user-configured"));
-        if (skipForPasskey) {
-            flows.addExecution(OTP_FLOW, Map.of("provider", "conditional-credential"));
-        }
-        flows.addExecution(OTP_FLOW, Map.of("provider", "auth-otp-form"));
-        for (AuthenticationExecutionInfoRepresentation execution : flows.getExecutions(POST_FLOW)) {
-            if (OTP_FLOW.equals(execution.getDisplayName())) {
-                execution.setRequirement("CONDITIONAL");
-                flows.updateExecutions(POST_FLOW, execution);
-            }
-        }
-        for (AuthenticationExecutionInfoRepresentation execution : flows.getExecutions(OTP_FLOW)) {
-            execution.setRequirement("REQUIRED");
-            flows.updateExecutions(OTP_FLOW, execution);
-            if ("conditional-credential".equals(execution.getProviderId())) {
-                AuthenticatorConfigRepresentation config = new AuthenticatorConfigRepresentation();
-                config.setAlias("not-a-passkey-" + UUID.randomUUID());
-                config.setConfig(Map.of("credentials", "webauthn-passwordless", "included", "false"));
-                try (Response response = flows.newExecutionConfig(execution.getId(), config)) {
-                    assertEquals(201, response.getStatus(), response.readEntity(String.class));
-                }
-            }
-        }
     }
 
     private static String wrongCode() {

@@ -1,5 +1,6 @@
 package net.exoego.keycloak.crossrealm;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -9,17 +10,25 @@ import org.jboss.logging.Logger;
 import org.keycloak.authentication.AuthenticationFlowContext;
 import org.keycloak.authentication.AuthenticationFlowError;
 import org.keycloak.authentication.Authenticator;
+import org.keycloak.authentication.AuthenticatorFactory;
 import org.keycloak.authentication.authenticators.broker.util.PostBrokerLoginConstants;
 import org.keycloak.authentication.authenticators.broker.util.SerializedBrokeredIdentityContext;
 import org.keycloak.broker.oidc.OIDCIdentityProvider;
 import org.keycloak.broker.provider.BrokeredIdentityContext;
 import org.keycloak.events.Errors;
+import org.keycloak.models.AuthenticationExecutionModel;
 import org.keycloak.models.KeycloakSession;
 import org.keycloak.models.RealmModel;
 import org.keycloak.models.UserModel;
+import org.keycloak.models.credential.OTPCredentialModel;
+import org.keycloak.models.credential.RecoveryAuthnCodesCredentialModel;
+import org.keycloak.models.credential.WebAuthnCredentialModel;
 import org.keycloak.services.messages.Messages;
 
 final class CrossRealmSessionCleanupAuthenticator implements Authenticator {
+
+    private static final List<String> SECOND_FACTOR_CATEGORIES = List.of(OTPCredentialModel.TYPE,
+            WebAuthnCredentialModel.TYPE_TWOFACTOR, RecoveryAuthnCodesCredentialModel.TYPE);
 
     private static final Logger LOG = Logger.getLogger(CrossRealmSessionCleanupAuthenticator.class);
 
@@ -58,9 +67,38 @@ final class CrossRealmSessionCleanupAuthenticator implements Authenticator {
                     + "Use the entry realm as the identity provider.", brokerContext);
             return;
         }
+        if (requiresSecondFactorStep(context) && hasSecondFactorStep(session, context.getRealm(),
+                context.getRealm().getBrowserFlow().getId())
+                && !hasSecondFactorStep(session, context.getRealm(), brokerContext.getIdpConfig().getPostBrokerLoginFlowId())) {
+            stop(context, "The browser flow of the realm %2$s has a second factor step, "
+                    + "but the post login flow of the identity provider %1$s has none. "
+                    + "Add the second factor to the post login flow, or turn the check off in the step Cross Realm Session Cleanup.",
+                    brokerContext);
+            return;
+        }
         Optional<String> credentialType = entrySession.get().credentialType();
         entrySession.get().remove();
         EntrySession.succeed(context, credentialType);
+    }
+
+    private static boolean requiresSecondFactorStep(AuthenticationFlowContext context) {
+        return context.getAuthenticatorConfig() == null || !"false".equals(context.getAuthenticatorConfig().getConfig()
+                .get(CrossRealmSessionCleanupAuthenticatorFactory.REQUIRE_SECOND_FACTOR_STEP));
+    }
+
+    private static boolean hasSecondFactorStep(KeycloakSession session, RealmModel realm, String flowId) {
+        return realm.getAuthenticationExecutionsStream(flowId)
+                .filter(execution -> execution.getRequirement() != AuthenticationExecutionModel.Requirement.DISABLED)
+                .anyMatch(execution -> execution.isAuthenticatorFlow()
+                        ? hasSecondFactorStep(session, realm, execution.getFlowId())
+                        : isSecondFactor(session, execution));
+    }
+
+    private static boolean isSecondFactor(KeycloakSession session, AuthenticationExecutionModel execution) {
+        AuthenticatorFactory factory = (AuthenticatorFactory) session.getKeycloakSessionFactory()
+                .getProviderFactory(Authenticator.class, execution.getAuthenticator());
+        String category = factory.getReferenceCategory();
+        return category != null && SECOND_FACTOR_CATEGORIES.contains(category);
     }
 
     private static void stop(AuthenticationFlowContext context, String message, BrokeredIdentityContext brokerContext) {

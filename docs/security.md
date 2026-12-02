@@ -142,9 +142,13 @@ The home realm does not check these things.
   See "Which realms can be an entry realm" in [Decisions](decisions.md#which-realms-can-be-an-entry-realm).
 - That a second factor was set up.
   A rule that lives only in the browser flow of the home realm does not run after the entry realm.
-  Nothing warns when a home realm that asks for a second factor in its browser flow has none in its post broker login flow.
-  Then the password alone logs in.
-  [#81](https://github.com/exoego/keycloak-cross-realm-login/issues/81) is the work to notice this.
+  The step "Cross Realm Session Cleanup" stops the login when the browser flow of the home realm has a second factor step and the post broker login flow has none.
+  The check does not catch these cases.
+  - A step of another extension that does not name its kind as OTP, WebAuthn two-factor, or recovery code.
+  - A second factor step in the post broker login flow that is under a condition that never holds.
+  - A home realm whose identity provider has no post broker login flow, or no cleanup step in it.
+  - A browser flow that a client overrides. The check reads the browser flow of the realm only.
+  A realm that turns the check off in the step has the same gap.
 - That the entry realm checked a credential.
   A token that the entry realm signs is enough.
 
