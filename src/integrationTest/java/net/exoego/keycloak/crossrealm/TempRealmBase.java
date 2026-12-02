@@ -21,6 +21,7 @@ import org.keycloak.representations.idm.CredentialRepresentation;
 import org.keycloak.representations.idm.EventRepresentation;
 import org.keycloak.representations.idm.FederatedIdentityRepresentation;
 import org.keycloak.representations.idm.GroupRepresentation;
+import org.keycloak.representations.idm.IdentityProviderMapperRepresentation;
 import org.keycloak.representations.idm.IdentityProviderRepresentation;
 import org.keycloak.representations.idm.OrganizationDomainRepresentation;
 import org.keycloak.representations.idm.OrganizationRepresentation;
@@ -222,6 +223,17 @@ abstract class TempRealmBase implements AutoCloseable {
         IdentityProviderRepresentation provider = realm.identityProviders().get(providerAlias).toRepresentation();
         provider.setPostBrokerLoginFlowAlias(flowAlias);
         realm.identityProviders().get(providerAlias).update(provider);
+    }
+
+    final void addUsernameTemplateMapper(String providerAlias, String template) {
+        IdentityProviderMapperRepresentation mapper = new IdentityProviderMapperRepresentation();
+        mapper.setName("username-template-" + UUID.randomUUID());
+        mapper.setIdentityProviderAlias(providerAlias);
+        mapper.setIdentityProviderMapper("oidc-username-idp-mapper");
+        mapper.setConfig(Map.of("template", template, "target", "LOCAL", "syncMode", "INHERIT"));
+        try (Response response = realm.identityProviders().get(providerAlias).addMapper(mapper)) {
+            assertEquals(201, response.getStatus(), response.readEntity(String.class));
+        }
     }
 
     final void setIdentityProviderScope(String providerAlias, String scope) {

@@ -459,9 +459,9 @@ What this gives up.
 
 ## How staff enter several home realms
 
-Decided in [#104](https://github.com/exoego/keycloak-cross-realm-login/issues/104).
+Decided in [#104](https://github.com/exoego/keycloak-cross-realm-login/issues/104) and [#106](https://github.com/exoego/keycloak-cross-realm-login/issues/106).
 
-Staff use the standard identity brokering of Keycloak. A staff realm holds the staff users. Each home realm has a second identity provider that points at the staff realm and uses the standard first broker login flow. The extension adds no code for it. The staff realm is in `excluded-realm-ids`, so the entry realm does not search it.
+Staff use the standard identity brokering of Keycloak. A staff realm holds the staff users. Each home realm has a second identity provider that points at the staff realm and uses the standard first broker login flow. The extension adds no code for it. The extension supports two setups and the operator picks one. The staff realm is in `excluded-realm-ids`, so the entry realm does not search it. Or the staff realm is not excluded, so the entry realm searches it and staff log in on the entry page.
 
 Reasons.
 
@@ -479,3 +479,4 @@ What this gives up.
 - The staff realm is a key to every home realm that trusts it.
 - The entry login page does not offer this path. The client must offer it.
 - The first staff login creates a user in each home realm. These users stay when the staff user is disabled.
+- With a searched staff realm, the users that staff logins created in the home realms count for `max-candidates`. A username mapper in the staff provider and "Trust Email" off avoid this.

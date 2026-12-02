@@ -1,5 +1,6 @@
 package net.exoego.keycloak.crossrealm;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
@@ -16,6 +17,7 @@ import org.keycloak.representations.idm.CredentialRepresentation;
 import org.keycloak.representations.idm.UserRepresentation;
 
 import static net.exoego.keycloak.crossrealm.KeycloakEnvironment.ADMIN;
+import static net.exoego.keycloak.crossrealm.KeycloakEnvironment.MAX_CANDIDATES;
 import static net.exoego.keycloak.crossrealm.Logins.proxyId;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -112,6 +114,131 @@ class StaffBrokeringIT {
         }
     }
 
+    @Test
+    void aStaffUserLogsInAtTheEntryRealmAndEntersAHomeRealmWithoutAnotherLoginPage() throws Exception {
+        try (TempRealm staffRealm = searchedStaffRealm(); TempRealm home = new TempRealm();
+                Browser browser = new Browser(); Staff staff = new Staff(staffRealm.name(), home)) {
+            home.addPublicClient(HOME_CLIENT);
+            addStaffProvider(home, staffRealm.name(), staff);
+
+            LoginResult staffResult = browser.loginThroughBroker(staffRealm.name(), HOME_CLIENT, ENTRY_ALIAS,
+                    username, PASSWORD);
+
+            IdToken staffToken = browser.exchange(staffRealm.name(), HOME_CLIENT, staffResult.code());
+            assertEquals(KeycloakEnvironment.realmUrl(staffRealm.name()), staffToken.issuer());
+            assertEquals(staff.id(), staffToken.subject());
+            LoginResult result = browser.goThroughBroker(home.name(), HOME_CLIENT, STAFF_ALIAS);
+            assertFalse(result.isLoginForm());
+            IdToken token = browser.exchange(home.name(), HOME_CLIENT, result.code());
+            assertEquals(KeycloakEnvironment.realmUrl(home.name()), token.issuer());
+            assertEquals(linkedUserId(home), token.subject());
+        }
+    }
+
+    @Test
+    void aWrongPasswordCountsAFailureForTheStaffUserAndNoneForTheUsersTheStaffLoginCreated() throws Exception {
+        try (TempRealm staffRealm = searchedStaffRealm(); TempRealm home = new TempRealm();
+                Browser browser = new Browser(); Staff staff = new Staff(staffRealm.name(), home)) {
+            home.addPublicClient(HOME_CLIENT);
+            home.protectFromBruteForce(5);
+            staffRealm.protectFromBruteForce(5);
+            addStaffProvider(home, staffRealm.name(), staff);
+            browser.exchange(staffRealm.name(), HOME_CLIENT,
+                    browser.loginThroughBroker(staffRealm.name(), HOME_CLIENT, ENTRY_ALIAS, username, PASSWORD).code());
+            browser.exchange(home.name(), HOME_CLIENT, browser.goThroughBroker(home.name(), HOME_CLIENT, STAFF_ALIAS).code());
+            String linkedId = linkedUserId(home);
+
+            Logins.assertRejected(entry.name(), username, "another-password");
+
+            Await.until("the failure of the staff user", () -> staffRealm.numFailures(staff.id()) == 1);
+            Await.staysTrue("no failure of the created user", () -> home.numFailures(linkedId) == 0);
+        }
+    }
+
+    @Test
+    void theUsersCreatedByStaffLoginsCountAsCandidatesAndTheLimitRejectsTheStaffUser() throws Exception {
+        List<TempRealm> homes = new ArrayList<>();
+        try (TempRealm staffRealm = searchedStaffRealm(); Browser browser = new Browser()) {
+            for (int i = 0; i < MAX_CANDIDATES + 2; i++) {
+                homes.add(new TempRealm());
+            }
+            try (Staff staff = new Staff(staffRealm.name(), homes.toArray(TempRealm[]::new))) {
+                for (TempRealm home : homes) {
+                    home.addPublicClient(HOME_CLIENT);
+                    addStaffProvider(home, staffRealm.name(), staff);
+                }
+                browser.exchange(staffRealm.name(), HOME_CLIENT,
+                        browser.loginThroughBroker(staffRealm.name(), HOME_CLIENT, ENTRY_ALIAS, username, PASSWORD)
+                                .code());
+                for (int i = 0; i < MAX_CANDIDATES - 1; i++) {
+                    enterHome(browser, homes.get(i));
+                }
+                assertEquals(username, Logins.logIn(entry.name(), username, PASSWORD).preferredUsername());
+
+                enterHome(browser, homes.get(MAX_CANDIDATES - 1));
+                enterHome(browser, homes.get(MAX_CANDIDATES));
+                enterHome(browser, homes.get(MAX_CANDIDATES + 1));
+
+                String linkedId = linkedUserId(homes.get(MAX_CANDIDATES));
+                assertEquals(List.of(), homes.get(MAX_CANDIDATES).resource().users().get(linkedId).credentials());
+                Logins.assertRejected(entry.name(), username, PASSWORD);
+                Logins.assertRejected(entry.name(), username, "another-password");
+            }
+        } finally {
+            homes.forEach(TempRealm::close);
+        }
+    }
+
+    @Test
+    void aUsernameMapperKeepsTheStaffUserLoggingInAfterMoreHomeRealmsThanTheLimit() throws Exception {
+        List<TempRealm> homes = new ArrayList<>();
+        try (TempRealm staffRealm = searchedStaffRealm(); Browser browser = new Browser()) {
+            staffRealm.allowLoginWithEmail();
+            for (int i = 0; i <= MAX_CANDIDATES; i++) {
+                TempRealm home = new TempRealm();
+                home.allowLoginWithEmail();
+                homes.add(home);
+            }
+            try (Staff staff = new Staff(staffRealm.name(), homes.toArray(TempRealm[]::new))) {
+                for (TempRealm home : homes) {
+                    home.addPublicClient(HOME_CLIENT);
+                    addStaffProvider(home, staffRealm.name(), staff);
+                    home.addUsernameTemplateMapper(STAFF_ALIAS, "staff.${CLAIM.preferred_username}");
+                }
+                browser.exchange(staffRealm.name(), HOME_CLIENT,
+                        browser.loginThroughBroker(staffRealm.name(), HOME_CLIENT, ENTRY_ALIAS, username, PASSWORD)
+                                .code());
+                for (TempRealm home : homes) {
+                    enterHome(browser, home);
+                }
+
+                for (TempRealm home : homes) {
+                    List<UserRepresentation> created = home.resource().users().searchByUsername("staff." + username, true);
+                    assertEquals(1, created.size());
+                    assertFalse(created.get(0).isEmailVerified());
+                    assertEquals(0, home.resource().users().searchByUsername(username, true).size());
+                }
+                assertEquals(username, Logins.logIn(entry.name(), username, PASSWORD).preferredUsername());
+                assertEquals(username, Logins.logIn(entry.name(), username + "@staff.example", PASSWORD)
+                        .preferredUsername());
+            }
+        } finally {
+            homes.forEach(TempRealm::close);
+        }
+    }
+
+    private TempRealm searchedStaffRealm() {
+        TempRealm staffRealm = new TempRealm();
+        addEntryProvider(staffRealm);
+        return staffRealm;
+    }
+
+    private static void enterHome(Browser browser, TempRealm home) throws Exception {
+        LoginResult result = browser.goThroughBroker(home.name(), HOME_CLIENT, STAFF_ALIAS);
+        assertFalse(result.isLoginForm());
+        browser.exchange(home.name(), HOME_CLIENT, result.code());
+    }
+
     private String addEntryProvider(TempRealm home) {
         String clientId = "broker-" + UUID.randomUUID();
         String secret = UUID.randomUUID().toString();
@@ -127,7 +254,11 @@ class StaffBrokeringIT {
     }
 
     private static void addStaffProvider(TempRealm home, Staff staff) {
-        home.addOpenIdProvider(STAFF_ALIAS, STAFF_REALM, staff.clientId(), staff.secret(), STANDARD_FLOW);
+        addStaffProvider(home, STAFF_REALM, staff);
+    }
+
+    private static void addStaffProvider(TempRealm home, String staffRealm, Staff staff) {
+        home.addOpenIdProvider(STAFF_ALIAS, staffRealm, staff.clientId(), staff.secret(), STANDARD_FLOW);
     }
 
     private static String linkedUserId(TempRealm home) {
@@ -138,13 +269,18 @@ class StaffBrokeringIT {
 
     private final class Staff implements AutoCloseable {
 
-        private final RealmResource realm = ADMIN.realm(STAFF_REALM);
+        private final RealmResource realm;
         private final String clientId = "staff-client-" + UUID.randomUUID();
         private final String secret = UUID.randomUUID().toString();
         private final String clientUuid;
         private final String userId;
 
         Staff(TempRealm... homes) {
+            this(STAFF_REALM, homes);
+        }
+
+        Staff(String realmName, TempRealm... homes) {
+            realm = ADMIN.realm(realmName);
             ClientRepresentation client = new ClientRepresentation();
             client.setClientId(clientId);
             client.setPublicClient(false);
